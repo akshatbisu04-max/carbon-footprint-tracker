@@ -182,6 +182,16 @@ with st.sidebar:
 
     st.divider()
     st.subheader("Current coverage")
+    st.divider()
+
+st.subheader("Personal Carbon Budget")
+
+monthly_budget = st.number_input(
+    "Set monthly carbon budget (kg CO2e)",
+    min_value=10.0,
+    value=200.0,
+    step=10.0
+)
     st.write("• Electricity use")
     st.write("• Transport (Public & Private)")
     st.write("• Selected food products")
@@ -378,9 +388,83 @@ st.header("Estimated monthly footprint")
 
 metric1, metric2, metric3 = st.columns(3)
 metric1.metric("Total estimate", f"{total_emissions:,.2f} kg CO₂e")
-metric2.metric("Electricity", f"{electricity_emissions:,.2f} kg CO₂")
-metric3.metric("Transport", f"{transport_emissions:,.2f} kg CO₂e")
+st.subheader("Carbon Budget Analysis")
 
+budget_difference = monthly_budget - total_emissions
+
+if total_emissions <= monthly_budget:
+    st.success(
+        f"You are within your carbon budget by "
+        f"{budget_difference:.2f} kg CO2e."
+    )
+else:
+    st.warning(
+        f"You exceeded your carbon budget by "
+        f"{abs(budget_difference):.2f} kg CO2e."
+    )
+
+budget_percentage = (
+    total_emissions / monthly_budget
+) * 100
+
+st.progress(min(budget_percentage / 100, 1.0))
+
+st.metric(
+    "Budget Utilization",
+    f"{budget_percentage:.1f}%"
+)
+st.divider()
+
+st.header("AI Sustainability Advisor")
+
+suggestions = []
+
+# Electricity recommendations
+if electricity_emissions > 0:
+    if electricity_kwh > 200:
+        suggestions.append(
+            "Electricity usage is high. "
+            "Consider LED lighting and efficient appliances."
+        )
+    else:
+        suggestions.append(
+            "Continue monitoring electricity consumption."
+        )
+
+# Transport recommendations
+if private_transport_emissions > public_transport_emissions:
+    suggestions.append(
+        "Private transport contributes more emissions. "
+        "Consider public transport or carpooling."
+    )
+
+if public_transport_emissions > 0:
+    suggestions.append(
+        "Continue using public transport to reduce "
+        "transport-related emissions."
+    )
+
+# Food recommendations
+if beef_kg > 0:
+    suggestions.append(
+        "Consider reducing beef consumption "
+        "and exploring lower-emission protein alternatives."
+    )
+
+if rice_kg > 10:
+    suggestions.append(
+        "Review rice consumption and avoid food wastage."
+    )
+
+# Display recommendations
+if suggestions:
+    for i, suggestion in enumerate(suggestions, 1):
+        st.info(f"Recommendation {i}: {suggestion}")
+else:
+    st.success(
+        "Enter your activity data to receive "
+        "personalized sustainability recommendations."
+    )
 if transport_scope == "Both":
     sub1, sub2 = st.columns(2)
     sub1.caption(f"Public transport subtotal: **{public_transport_emissions:,.2f} kg CO₂**")
