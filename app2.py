@@ -11,10 +11,14 @@ import streamlit as st
 
 # Paths
 BASE_DIR = Path(__file__).parent
+
 DATA_DIR = BASE_DIR / "data"
+
 FACTORS_PATH = DATA_DIR / "emission_factors.csv"
+
 MODEL_PATH = BASE_DIR / "emissions_model.pkl"
 
+HISTORY_PATH = BASE_DIR / "monthly_history.csv"
 # Food & fuel conversion assumptions
 MILK_KG_PER_LITRE = 1.03
 PRIVATE_FUEL_FACTORS = {
@@ -124,7 +128,38 @@ if missing_factors:
 
 def factor_value(activity):
     return float(factor_records[activity]["factor_value"])
+st.divider()
 
+st.header("Emission Factor Transparency")
+
+st.write(
+    "The following emission factors are used "
+    "to calculate your carbon footprint."
+)
+
+display_factors = factor_table[
+    [
+        "activity",
+        "factor_value",
+        "factor_unit",
+        "gas_metric",
+        "geography",
+        "factor_year",
+        "source_name",
+        "source_url"
+    ]
+]
+
+st.dataframe(
+    display_factors,
+    use_container_width=True,
+    hide_index=True
+)
+
+st.caption(
+    "Emission estimates depend on the accuracy, "
+    "geography and year of the selected factors."
+)
 
 
 # ==========================================
