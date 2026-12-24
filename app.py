@@ -524,3 +524,289 @@ with st.expander("Methodology, sources, and limitations"):
         use_container_width=True,
         hide_index=True,
     )
+from flask import Flask, render_template, request, redirect, url_for, flash
+import sqlite3
+
+app = Flask(__name__)
+app.secret_key = "carbon_tracker_secret"
+
+DATABASE = "vehicles.db"
+
+# Approximate fuel emission factors
+EMISSION_FACTORS = {
+    "Petrol": 2.31,  # kg CO2 per litre
+    "Diesel": 2.68,  # kg CO2 per litre
+    "CNG": 2.75      # kg CO2 per kg
+}
+
+# Database connection
+def get_db():
+    conn = sqlite3.connect(DATABASE)
+    conn.row_factory = sqlite3.Row
+    return conn
+
+# Create database table
+def create_table():
+    conn = get_db()
+
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS vehicles (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            vehicle_name TEXT NOT NULL,
+            vehicle_type TEXT NOT NULL,
+            fuel_type TEXT NOT NULL,
+            distance REAL NOT NULL,
+            mileage REAL NOT NULL,
+            emission REAL NOT NULL
+        )
+    """)
+
+    conn.commit()
+    conn.close()
+
+
+# Home page
+@app.route("/")
+def index():
+
+    conn = get_db()
+
+    vehicles = conn.execute(
+        "SELECT * FROM vehicles ORDER BY id DESC"
+    ).fetchall()
+
+    total = conn.execute(
+        "SELECT SUM(emission) FROM vehicles"
+    ).fetchone()[0]
+
+    conn.close()
+
+    return render_template(
+        "vehicles.html",
+        vehicles=vehicles,
+        total=total or 0
+    )
+
+
+# Add vehicle
+@app.route("/add_vehicle", methods=["POST"])
+def add_vehicle():
+
+    name = request.form.get("vehicle_name", "").strip()
+    vehicle_type = request.form.get("vehicle_type")
+    fuel = request.form.get("fuel_type")
+
+    try:
+        distance = float(request.form.get("distance", 0))
+        mileage = float(request.form.get("mileage", 0))
+    except (ValueError, TypeError):
+        flash("Please enter valid numeric values.")
+        return redirect(url_for("index"))
+
+    if (
+        not name
+        or vehicle_type not in ["Car", "Bike", "Scooter", "Other"]
+        or fuel not in EMISSION_FACTORS
+        or distance <= 0
+        or mileage <= 0
+    ):
+        flash("Please enter valid vehicle details.")
+        return redirect(url_for("index"))
+
+    # Calculate fuel consumed
+    fuel_consumed = distance / mileage
+
+    # Calculate CO2 emissions
+    emission = fuel_consumed * EMISSION_FACTORS[fuel]
+
+    conn = get_db()
+
+    conn.execute("""
+        INSERT INTO vehicles
+        (vehicle_name, vehicle_type, fuel_type,
+         distance, mileage, emission)
+        VALUES (?, ?, ?, ?, ?, ?)
+    """, (
+        name,
+        vehicle_type,
+        fuel,
+        distance,
+        mileage,
+        emission
+    ))
+
+    conn.commit()
+    conn.close()
+
+    flash("Vehicle added successfully!")
+    return redirect(url_for("index"))
+
+
+# Delete vehicle
+@app.route("/delete_vehicle/<int:vehicle_id>", methods=["POST"])
+def delete_vehicle(vehicle_id):
+
+    conn = get_db()
+
+    conn.execute(
+        "DELETE FROM vehicles WHERE id = ?",
+        (vehicle_id,)
+    )
+
+    conn.commit()
+    conn.close()
+
+    flash("Vehicle record deleted.")
+    return redirect(url_for("index"))
+
+
+if __name__ == "__main__":
+    create_table()
+    app.run(debug=True)
+
+import random
+import pandas as pd
+import joblib
+
+from sklearn.ensemble import RandomForestRegressor
+from sklearn.compose import ColumnTransformer
+from sklearn.preprocessing import OneHotEncoder
+from sklearn.pipeline import Pipeline
+from sklearn.model_selection import train_test_split
+from sklearn.metrics import mean_absolute_error, r2_score
+
+random.seed(42)
+
+# Approximate emission factors
+FUEL_FACTORS = {
+    "Petrol": 2.31,
+    "Diesel": 2.68,
+    "CNG": 2.75
+}
+
+# Illustrative electricity grid factor in kg CO2/kWh.
+# Replace with an appropriate current regional factor.
+GRID_FACTOR = 0.716
+
+categories = ["Scooter", "Bike", "Car"]
+
+data = []
+
+# Generate demonstration training dataset
+for _ in range(2000):
+
+    category = random.choice(categories)
+    energy = random.choice(["Fossil Fuel", "Electricity"])
+
+    distance = random.uniform(1, 150)
+
+    if energy == "Fossil Fuel":
+
+        fuel = random.choice(["Petrol", "Diesel", "CNG"])
+
+        if category == "Scooter":
+            efficiency = random.uniform(30, 60)
+        elif category == "Bike":
+            efficiency = random.uniform(25, 65)
+        else:
+            efficiency = random.uniform(10, 25)
+
+        emission = (
+            distance / efficiency
+        ) * FUEL_FACTORS[fuel]
+
+    else:
+
+        fuel = "Electricity"
+
+        if category == "Scooter":
+            efficiency = random.uniform(2, 5)
+        elif category == "Bike":
+            efficiency = random.uniform(3, 7)
+        else:
+            efficiency = random.uniform(10, 25)
+
+        emission = (
+            distance * efficiency / 100
+        ) * GRID_FACTOR
+
+    data.append({
+        "category": category,
+        "energy_source": energy,
+        "fuel_type": fuel,
+        "distance_km": distance,
+        "efficiency": efficiency,
+        "emission": emission
+    })
+
+df = pd.DataFrame(data)
+
+# Input features
+X = df[
+    [
+        "category",
+        "energy_source",
+        "fuel_type",
+        "distance_km",
+        "efficiency"
+    ]
+]
+
+# Target
+y = df["emission"]
+
+categorical_features = [
+    "category",
+    "energy_source",
+    "fuel_type"
+]
+
+numerical_features = [
+    "distance_km",
+    "efficiency"
+]
+
+preprocessor = ColumnTransformer(
+    transformers=[
+        (
+            "categorical",
+            OneHotEncoder(handle_unknown="ignore"),
+            categorical_features
+        ),
+        (
+            "numerical",
+            "passthrough",
+            numerical_features
+        )
+    ]
+)
+
+model = Pipeline([
+    ("preprocessor", preprocessor),
+    (
+        "regressor",
+        RandomForestRegressor(
+            n_estimators=150,
+            random_state=42,
+            max_depth=12
+        )
+    )
+])
+
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.2, random_state=42
+)
+
+model.fit(X_train, y_train)
+
+predictions = model.predict(X_test)
+
+print("Model Training Completed")
+print("Mean Absolute Error:", mean_absolute_error(
+    y_test, predictions
+))
+print("R2 Score:", r2_score(y_test, predictions))
+
+joblib.dump(model, "emissions_model.pkl")
+
+print("ML model saved successfully!")
