@@ -33,9 +33,84 @@ st.set_page_config(
     page_icon="🌱",
     layout="wide",
 )
+# ==========================================
+# MODERN UI / UX STYLING
+# ==========================================
 
-st.markdown(
-    """
+st.markdown("""
+<style>
+
+/* Main background */
+.stApp {
+    background-color: #f4f8f5;
+}
+
+/* Main container */
+.block-container {
+    max-width: 1350px;
+    padding-top: 2rem;
+    padding-bottom: 3rem;
+}
+
+/* Main headings */
+h1 {
+    color: #14532d;
+    font-weight: 800;
+}
+
+h2, h3 {
+    color: #166534;
+    font-weight: 700;
+}
+
+/* Metric cards */
+[data-testid="stMetric"] {
+    background: white;
+    border: 1px solid #dce9df;
+    padding: 22px;
+    border-radius: 16px;
+    box-shadow: 0 3px 12px rgba(0,0,0,0.04);
+}
+
+/* Sidebar */
+[data-testid="stSidebar"] {
+    background-color: #e8f3eb;
+}
+
+/* Buttons */
+.stButton > button {
+    background-color: #15803d;
+    color: white;
+    border-radius: 10px;
+    border: none;
+    padding: 10px 20px;
+    font-weight: 600;
+}
+
+.stButton > button:hover {
+    background-color: #166534;
+    color: white;
+}
+
+/* Input fields */
+.stNumberInput input,
+.stTextInput input {
+    border-radius: 9px;
+}
+
+/* Dataframes */
+[data-testid="stDataFrame"] {
+    border-radius: 12px;
+}
+
+/* Dividers */
+hr {
+    border-color: #dce9df;
+}
+
+</style>
+""", unsafe_allow_html=True)
+
     <style>
     .block-container {
         max-width: 1180px;
@@ -192,7 +267,41 @@ def save_monthly_record(record):
 
 
 # Header
-st.title("AI Carbon Footprint Tracker")
+
+# ==========================================
+# DASHBOARD HERO SECTION
+# ==========================================
+
+st.markdown("""
+<div style="
+    background: linear-gradient(120deg, #14532d, #16a34a);
+    padding: 35px;
+    border-radius: 20px;
+    color: white;
+    margin-bottom: 25px;
+">
+
+    <h1 style="color:white; font-size:36px;">
+        🌱 AI Carbon Footprint Tracker
+    </h1>
+
+    <p style="font-size:17px; color:#e5f5e9;">
+        Measure. Analyze. Predict. Reduce.
+    </p>
+
+    <p style="font-size:14px; color:#dcfce7;">
+        Smart sustainability analytics powered by
+        Machine Learning and data-driven insights.
+    </p>
+
+</div>
+""", unsafe_allow_html=True)
+
+st.caption(
+    "Track your environmental impact and make "
+    "data-driven sustainable decisions."
+)
+
 st.markdown(
     "Estimate the monthly footprint of selected activities, review the largest "
     "contributors, and track changes over time."
@@ -201,28 +310,63 @@ st.caption(
     "Educational estimate only. Results depend on the activity data and "
     "emission-factor assumptions shown below."
 )
+# ==========================================
+# SIDEBAR NAVIGATION
+# ==========================================
 
-# Sidebar
 with st.sidebar:
-    st.header("Reporting period")
-    report_date = st.date_input(
-        "Select a date in the reporting month",
-        value=date.today().replace(day=1),
+
+    st.markdown("## 🌿 Eco Dashboard")
+
+    st.caption("Sustainability Control Center")
+
+    st.divider()
+
+    page = st.radio(
+        "Navigate Dashboard",
+        [
+            "🏠 Overview",
+            "📊 Analytics",
+            "🤖 AI Insights",
+            "📅 Monthly History",
+            "⚙️ Settings"
+        ]
     )
+
+    st.divider()
+
+    st.subheader("📅 Reporting Period")
+
+    report_date = st.date_input(
+        "Select reporting month",
+        value=date.today().replace(day=1)
+    )
+
     report_month = report_date.strftime("%Y-%m")
 
     st.divider()
-    st.subheader("Current coverage")
+
+    st.subheader("🎯 Carbon Budget")
+
+    monthly_budget = st.number_input(
+        "Monthly budget (kg CO2e)",
+        min_value=10.0,
+        value=200.0,
+        step=10.0
+    )
+
+    st.caption("Your monthly emission target.")
+
     st.divider()
 
-st.subheader("Personal Carbon Budget")
+    st.markdown("""
+    **Current Coverage**
 
-monthly_budget = st.number_input(
-    "Set monthly carbon budget (kg CO2e)",
-    min_value=10.0,
-    value=200.0,
-    step=10.0,
-)
+    - ⚡ Electricity
+    - 🚗 Private Transport
+    - 🚌 Public Transport
+    - 🍚 Food Consumption
+    """)
 st.write("• Electricity use")
 st.write("• Transport (Public & Private)")
 st.write("• Selected food products")
@@ -438,136 +582,367 @@ budget_percentage = (total_emissions / monthly_budget) * 100
 
 st.progress(min(budget_percentage / 100, 1.0))
 
-st.metric("Budget Utilization", f"{budget_percentage:.1f}%")
-st.divider()
-
-st.header("AI Sustainability Advisor")
-
-suggestions = []
-
-if electricity_emissions > 0:
-    if electricity_kwh > 200:
-        suggestions.append(
-            "Electricity usage is high. "
-            "Consider LED lighting and efficient appliances."
-        )
-    else:
-        suggestions.append("Continue monitoring electricity consumption.")
-
-if private_transport_emissions > public_transport_emissions:
-    suggestions.append(
-        "Private transport contributes more emissions. "
-        "Consider public transport or carpooling."
-    )
-
-if public_transport_emissions > 0:
-    suggestions.append(
-        "Continue using public transport to reduce "
-        "transport-related emissions."
-    )
-
-if beef_kg > 0:
-    suggestions.append(
-        "Consider reducing beef consumption "
-        "and exploring lower-emission protein alternatives."
-    )
-
-if rice_kg > 10:
-    suggestions.append("Review rice consumption and avoid food wastage.")
-
-if suggestions:
-    for i, suggestion in enumerate(suggestions, 1):
-        st.info(f"Recommendation {i}: {suggestion}")
-else:
-    st.success(
-        "Enter your activity data to receive "
-        "personalized sustainability recommendations."
-    )
-
-if transport_scope == "Both":
-    sub1, sub2 = st.columns(2)
-    sub1.caption(f"Public transport subtotal: **{public_transport_emissions:,.2f} kg CO₂**")
-    sub2.caption(f"Private transport subtotal: **{private_transport_emissions:,.2f} kg CO₂e**")
-
 
 # ==========================================
-# ADVANCED CARBON ANALYTICS DASHBOARD
+# PROFESSIONAL KPI DASHBOARD
 # ==========================================
 
 st.divider()
-st.header("Carbon Emission Analytics")
 
-chart_df = pd.DataFrame({
-    "Category": list(category_emissions.keys()),
-    "Emissions": list(category_emissions.values()),
-})
-chart_df = chart_df[chart_df["Emissions"] > 0]
+st.header("📊 Your Carbon Overview")
+
+metric1, metric2, metric3, metric4 = st.columns(4)
+
+metric1.metric(
+    "🌍 Total Emissions",
+    f"{total_emissions:,.2f}",
+    "kg CO2e"
+)
+
+metric2.metric(
+    "⚡ Electricity",
+    f"{electricity_emissions:,.2f}",
+    "kg CO2e"
+)
+
+metric3.metric(
+    "🚗 Transport",
+    f"{transport_emissions:,.2f}",
+    "kg CO2e"
+)
+
+metric4.metric(
+    "🍃 Food",
+    f"{food_emissions:,.2f}",
+    "kg CO2e"
+)
+
+st.divider()
+
+# Carbon Budget Status
+
+st.subheader("🎯 Carbon Budget Status")
+
+budget_difference = monthly_budget - total_emissions
+
+budget_percentage = (
+    total_emissions / monthly_budget
+) * 100
 
 col1, col2 = st.columns(2)
 
 with col1:
-    st.subheader("Emission Distribution")
-    if not chart_df.empty:
-        fig = px.pie(
-            chart_df,
-            names="Category",
-            values="Emissions",
-            hole=0.55,
-            title="Carbon Footprint by Category",
-        )
-        fig.update_traces(
-            textinfo="percent+label",
-            hovertemplate="%{label}<br>%{value:.2f} kg CO₂e",
-        )
-        st.plotly_chart(fig, use_container_width=True)
-    else:
-        st.info("Enter activity data to generate chart.")
+
+    st.metric(
+        "Monthly Carbon Target",
+        f"{monthly_budget:.2f} kg"
+    )
+
+    st.metric(
+        "Budget Utilization",
+        f"{budget_percentage:.1f}%"
+    )
 
 with col2:
-    st.subheader("Category Comparison")
-    if not chart_df.empty:
+
+    st.metric(
+        "Remaining Budget",
+        f"{budget_difference:.2f} kg",
+        delta=f"{budget_difference:.2f} kg"
+    )
+
+    if total_emissions <= monthly_budget:
+        st.success("You are within your carbon budget 🌱")
+    else:
+        st.warning("Carbon budget exceeded ⚠️")
+
+st.progress(
+    min(budget_percentage / 100, 1.0)
+)
+
+# ==========================================
+# AI SUSTAINABILITY ADVISOR
+# ==========================================
+
+st.divider()
+
+st.header("🤖 AI Sustainability Advisor")
+
+if total_emissions > 0:
+
+    highest_category = max(
+        category_emissions,
+        key=category_emissions.get
+    )
+
+    highest_value = category_emissions[highest_category]
+
+    st.markdown(f"""
+    <div style="
+        background:#e8f5e9;
+        padding:22px;
+        border-radius:15px;
+        border-left:6px solid #16a34a;
+    ">
+        <h3>🌱 Your Biggest Emission Contributor</h3>
+        <h2>{highest_category}</h2>
+        <p>
+            Estimated emissions:
+            <b>{highest_value:.2f} kg CO2e</b>
+        </p>
+    </div>
+    """, unsafe_allow_html=True)
+
+    st.subheader("💡 Recommended Actions")
+
+    recommendations = {
+        "Home electricity": [
+            "Use energy-efficient LED lighting.",
+            "Switch off unused electrical appliances.",
+            "Monitor monthly electricity consumption."
+        ],
+        "Transport": [
+            "Prefer public transport when practical.",
+            "Try carpooling for regular journeys.",
+            "Combine multiple trips into one journey."
+        ],
+        "Selected food": [
+            "Reduce high-emission food consumption.",
+            "Avoid unnecessary food wastage.",
+            "Explore lower-emission protein alternatives."
+        ]
+    }
+
+    for recommendation in recommendations[highest_category]:
+
+        st.success(
+            f"🌿 {recommendation}"
+        )
+
+else:
+
+    st.info(
+        "Enter your activity data to receive "
+        "sustainability recommendations."
+    )
+# ==========================================
+# ADVANCED CARBON ANALYTICS DASHBOARD
+# ==========================================
+
+
+# ==========================================
+# INTERACTIVE ANALYTICS DASHBOARD
+# ==========================================
+
+st.divider()
+
+st.header("📈 Advanced Carbon Analytics")
+
+tab1, tab2, tab3, tab4 = st.tabs([
+    "📊 Category Analysis",
+    "🍚 Food Analysis",
+    "🚗 Transport Analysis",
+    "🌱 Reduction Simulator"
+])
+
+# TAB 1: CATEGORY ANALYSIS
+
+with tab1:
+
+    col1, col2 = st.columns(2)
+
+    with col1:
+
+        st.subheader("Emission Distribution")
+
+        if not chart_df.empty:
+
+            fig = px.pie(
+                chart_df,
+                names="Category",
+                values="Emissions",
+                hole=0.6,
+                color_discrete_sequence=[
+                    "#16a34a",
+                    "#2563eb",
+                    "#eab308"
+                ]
+            )
+
+            fig.update_layout(
+                template="plotly_white"
+            )
+
+            st.plotly_chart(
+                fig,
+                use_container_width=True
+            )
+
+        else:
+            st.info("Enter activity data.")
+
+    with col2:
+
+        st.subheader("Category Comparison")
+
         fig = px.bar(
             chart_df,
             x="Category",
             y="Emissions",
             color="Category",
-            title="Emissions in kg CO₂e",
-            text_auto=".2f",
+            text_auto=".2f"
         )
-        fig.update_layout(showlegend=False)
-        st.plotly_chart(fig, use_container_width=True)
-    else:
-        st.info("Enter activity data to generate chart.")
 
-st.subheader("Food-wise Carbon Emissions")
-food_df = pd.DataFrame({
-    "Food": list(food_components.keys()),
-    "Emissions": list(food_components.values()),
-})
-fig = px.bar(
-    food_df,
-    x="Food",
-    y="Emissions",
-    color="Food",
-    title="Food Product Emission Analysis",
-    text_auto=".2f",
-)
-st.plotly_chart(fig, use_container_width=True)
+        fig.update_layout(
+            template="plotly_white",
+            showlegend=False
+        )
 
-st.subheader("Public vs Private Transport")
-transport_df = pd.DataFrame({
-    "Transport Type": ["Public Transport", "Private Transport"],
-    "Emissions": [public_transport_emissions, private_transport_emissions],
-})
-fig = px.bar(
-    transport_df,
-    x="Transport Type",
-    y="Emissions",
-    color="Transport Type",
-    text_auto=".2f",
-    title="Transport Emission Comparison",
-)
-st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(
+            fig,
+            use_container_width=True
+        )
+
+
+# TAB 2: FOOD ANALYSIS
+
+with tab2:
+
+    st.subheader("Food-wise Carbon Emissions")
+
+    fig = px.bar(
+        food_df,
+        x="Food",
+        y="Emissions",
+        color="Food",
+        text_auto=".2f"
+    )
+
+    fig.update_layout(
+        template="plotly_white",
+        xaxis_title="Food Products",
+        yaxis_title="Emissions (kg CO2e)"
+    )
+
+    st.plotly_chart(
+        fig,
+        use_container_width=True
+    )
+
+
+# TAB 3: TRANSPORT ANALYSIS
+
+with tab3:
+
+    st.subheader("Public vs Private Transport")
+
+    fig = px.bar(
+        transport_df,
+        x="Transport Type",
+        y="Emissions",
+        color="Transport Type",
+        text_auto=".2f"
+    )
+
+    fig.update_layout(
+        template="plotly_white"
+    )
+
+    st.plotly_chart(
+        fig,
+        use_container_width=True
+    )
+
+
+# TAB 4: REDUCTION SIMULATOR
+
+with tab4:
+
+    st.subheader("Carbon Reduction Simulator")
+
+    electricity_reduction = st.slider(
+        "Electricity Reduction (%)",
+        0, 100, 10
+    )
+
+    transport_reduction = st.slider(
+        "Transport Reduction (%)",
+        0, 100, 10
+    )
+
+    food_reduction = st.slider(
+        "Food Reduction (%)",
+        0, 100, 10
+    )
+
+    saved_electricity = (
+        electricity_emissions *
+        electricity_reduction / 100
+    )
+
+    saved_transport = (
+        transport_emissions *
+        transport_reduction / 100
+    )
+
+    saved_food = (
+        food_emissions *
+        food_reduction / 100
+    )
+
+    total_saved = (
+        saved_electricity +
+        saved_transport +
+        saved_food
+    )
+
+    new_emissions = total_emissions - total_saved
+
+    col1, col2, col3 = st.columns(3)
+
+    col1.metric(
+        "Current Emissions",
+        f"{total_emissions:.2f} kg"
+    )
+
+    col2.metric(
+        "Potential Savings",
+        f"{total_saved:.2f} kg",
+        delta=f"-{total_saved:.2f}"
+    )
+
+    col3.metric(
+        "After Reduction",
+        f"{new_emissions:.2f} kg"
+    )
+
+    simulator_df = pd.DataFrame({
+        "Scenario": [
+            "Current",
+            "After Reduction"
+        ],
+        "Emissions": [
+            total_emissions,
+            new_emissions
+        ]
+    })
+
+    fig = px.bar(
+        simulator_df,
+        x="Scenario",
+        y="Emissions",
+        color="Scenario",
+        text_auto=".2f"
+    )
+
+    fig.update_layout(
+        template="plotly_white"
+    )
+
+    st.plotly_chart(
+        fig,
+        use_container_width=True
+    )
 
 # 5. CARBON REDUCTION SIMULATOR
 st.divider()
