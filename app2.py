@@ -1,3 +1,4 @@
+from sklearn.linear_model import LinearRegression
 import plotly.express as px
 import plotly.graph_objects as go
 from datetime import date
@@ -158,6 +159,70 @@ def save_monthly_record(record):
     )
 
     history = history.sort_values("report_month")
+    st.subheader("ML-Based Carbon Forecast")
+
+if len(history) >= 3:
+
+    history = history.reset_index(drop=True)
+
+    X = pd.DataFrame({
+        "month_index": range(len(history))
+    })
+
+    y = history["total_kg_co2e"]
+
+    forecast_model = LinearRegression()
+
+    forecast_model.fit(X, y)
+
+    next_month = pd.DataFrame({
+        "month_index": [len(history)]
+    })
+
+    predicted_emissions = float(
+        forecast_model.predict(next_month)[0]
+    )
+
+    predicted_emissions = max(
+        0,
+        predicted_emissions
+    )
+
+    st.metric(
+        "Predicted Next Month Emissions",
+        f"{predicted_emissions:.2f} kg CO2e"
+    )
+
+    forecast_df = pd.DataFrame({
+        "Month": list(range(1, len(history) + 1))
+            + [len(history) + 1],
+
+        "Emissions": list(y)
+            + [predicted_emissions],
+
+        "Type": ["Historical"] * len(history)
+            + ["Predicted"]
+    })
+
+    fig = px.line(
+        forecast_df,
+        x="Month",
+        y="Emissions",
+        color="Type",
+        markers=True,
+        title="Historical vs Predicted Emissions"
+    )
+
+    st.plotly_chart(
+        fig,
+        use_container_width=True
+    )
+
+else:
+    st.info(
+        "Save at least 3 monthly records "
+        "to generate a preliminary forecast."
+    )
 
     history.to_csv(HISTORY_PATH, index=False)
 # Header
@@ -800,3 +865,72 @@ else:
             fig,
             use_container_width=True
         )
+        st.divider()
+
+st.header("Smart Transport Scenario Simulator")
+
+if show_private and private_km > 0:
+
+    st.subheader("Private Vehicle vs Public Bus")
+
+    bus_factor = factor_value("intracity_bus")
+
+    bus_emissions = private_km * bus_factor
+
+    current_private_emissions = private_transport_emissions
+
+    col1, col2 = st.columns(2)
+
+    col1.metric(
+        "Current Private Vehicle",
+        f"{current_private_emissions:.2f} kg CO2e"
+    )
+
+    col2.metric(
+        "Alternative Public Bus",
+        f"{bus_emissions:.2f} kg CO2e"
+    )
+
+    savings = (
+        current_private_emissions - bus_emissions
+    )
+
+    if savings > 0:
+        st.success(
+            f"Potential savings: {savings:.2f} kg CO2e/month"
+        )
+    elif savings < 0:
+        st.warning(
+            f"Under these assumptions, bus emissions are "
+            f"{abs(savings):.2f} kg CO2e higher."
+        )
+    else:
+        st.info("Both options have equal estimated emissions.")
+
+    scenario_df = pd.DataFrame({
+        "Scenario": [
+            "Current Vehicle",
+            "Public Bus"
+        ],
+        "Emissions": [
+            current_private_emissions,
+            bus_emissions
+        ]
+    })
+
+    fig = px.bar(
+        scenario_df,
+        x="Scenario",
+        y="Emissions",
+        color="Scenario",
+        text_auto=".2f",
+        title="Transport Scenario Comparison"
+    )
+
+    st.plotly_chart(fig, use_container_width=True)
+
+else:
+    st.info(
+        "Enter private vehicle distance to use "
+        "the transport scenario simulator."
+    )
