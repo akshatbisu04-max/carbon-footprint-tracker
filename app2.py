@@ -125,28 +125,41 @@ def factor_value(activity):
     return float(factor_records[activity]["factor_value"])
 
 
+
+# ==========================================
+# PERMANENT MONTHLY HISTORY STORAGE
+# ==========================================
+
 def load_history():
-    history_key = "monthly_history_records"
-    if history_key not in st.session_state:
-        st.session_state[history_key] = []
-    return pd.DataFrame(st.session_state[history_key])
+
+    if HISTORY_PATH.exists():
+        return pd.read_csv(HISTORY_PATH)
+
+    return pd.DataFrame()
 
 
 def save_monthly_record(record):
-    history_key = "monthly_history_records"
-    if history_key not in st.session_state:
-        st.session_state[history_key] = []
 
-    records = [
-        saved
-        for saved in st.session_state[history_key]
-        if saved.get("report_month") != record["report_month"]
-    ]
-    records.append(record.copy())
-    records.sort(key=lambda saved: saved["report_month"])
-    st.session_state[history_key] = records
+    if HISTORY_PATH.exists():
+        history = pd.read_csv(HISTORY_PATH)
+    else:
+        history = pd.DataFrame()
 
+    if not history.empty:
+        history = history[
+            history["report_month"] != record["report_month"]
+        ]
 
+    new_record = pd.DataFrame([record])
+
+    history = pd.concat(
+        [history, new_record],
+        ignore_index=True
+    )
+
+    history = history.sort_values("report_month")
+
+    history.to_csv(HISTORY_PATH, index=False)
 # Header
 st.title("AI Carbon Footprint Tracker")
 st.markdown(
@@ -373,15 +386,181 @@ if transport_scope == "Both":
     sub1.caption(f"Public transport subtotal: **{public_transport_emissions:,.2f} kg CO₂**")
     sub2.caption(f"Private transport subtotal: **{private_transport_emissions:,.2f} kg CO₂e**")
 
-st.subheader("Category breakdown")
-chart_data = pd.DataFrame(
-    {
-        "Category": list(category_emissions.keys()),
-        "Estimated emissions (kg CO₂e)": list(category_emissions.values()),
-    }
-).set_index("Category")
-st.bar_chart(chart_data)
 
+# ==========================================
+# ADVANCED CARBON ANALYTICS DASHBOARD
+# ==========================================
+
+st.divider()
+st.header("Carbon Emission Analytics")
+
+# 1. DONUT CHART - Category contribution
+
+chart_df = pd.DataFrame({
+    "Category": list(category_emissions.keys()),
+    "Emissions": list(category_emissions.values())
+})
+
+chart_df = chart_df[chart_df["Emissions"] > 0]
+
+col1, col2 = st.columns(2)
+
+with col1:
+    st.subheader("Emission Distribution")
+
+    if not chart_df.empty:
+        fig = px.pie(
+            chart_df,
+            names="Category",
+            values="Emissions",
+            hole=0.55,
+            title="Carbon Footprint by Category"
+        )
+
+        fig.update_traces(
+            textinfo="percent+label",
+            hovertemplate="%{label}<br>%{value:.2f} kg CO₂e"
+        )
+
+        st.plotly_chart(fig, use_container_width=True)
+    else:
+        st.info("Enter activity data to generate chart.")
+
+# 2. BAR CHART - Category comparison
+
+with col2:
+    st.subheader("Category Comparison")
+
+    fig = px.bar(
+        chart_df,
+        x="Category",
+        y="Emissions",
+        color="Category",
+        title="Emissions in kg CO₂e",
+        text_auto=".2f"
+    )
+
+    fig.update_layout(showlegend=False)
+    st.plotly_chart(fig, use_container_width=True)
+
+# 3. FOOD EMISSIONS CHART
+
+st.subheader("Food-wise Carbon Emissions")
+
+food_df = pd.DataFrame({
+    "Food": list(food_components.keys()),
+    "Emissions": list(food_components.values())
+})
+
+fig = px.bar(
+    food_df,
+    x="Food",
+    y="Emissions",
+    color="Food",
+    title="Food Product Emission Analysis",
+    text_auto=".2f"
+)
+
+st.plotly_chart(fig, use_container_width=True)
+
+# 4. TRANSPORT COMPARISON
+
+st.subheader("Public vs Private Transport")
+
+transport_df = pd.DataFrame({
+    "Transport Type": [
+        "Public Transport",
+        "Private Transport"
+    ],
+    "Emissions": [
+        public_transport_emissions,
+        private_transport_emissions
+    ]
+})
+
+fig = px.bar(
+    transport_df,
+    x="Transport Type",
+    y="Emissions",
+    color="Transport Type",
+    text_auto=".2f",
+    title="Transport Emission Comparison"
+)
+
+st.plotly_chart(fig, use_container_width=True)
+
+# 5. CARBON REDUCTION SIMULATOR
+
+st.divider()
+st.header("Carbon Reduction Simulator")
+
+electricity_reduction = st.slider(
+    "Reduce electricity consumption (%)",
+    0, 100, 10
+)
+
+transport_reduction = st.slider(
+    "Reduce transport emissions (%)",
+    0, 100, 10
+)
+
+food_reduction = st.slider(
+    "Reduce food emissions (%)",
+    0, 100, 10
+)
+
+saved_electricity = (
+    electricity_emissions * electricity_reduction / 100
+)
+
+saved_transport = (
+    transport_emissions * transport_reduction / 100
+)
+
+saved_food = (
+    food_emissions * food_reduction / 100
+)
+
+total_saved = (
+    saved_electricity +
+    saved_transport +
+    saved_food
+)
+
+new_emissions = total_emissions - total_saved
+
+m1, m2, m3 = st.columns(3)
+
+m1.metric(
+    "Current Emissions",
+    f"{total_emissions:.2f} kg CO₂e"
+)
+
+m2.metric(
+    "Potential Savings",
+    f"{total_saved:.2f} kg CO₂e",
+    delta=f"-{total_saved:.2f}"
+)
+
+m3.metric(
+    "After Reduction",
+    f"{new_emissions:.2f} kg CO₂e"
+)
+
+simulator_df = pd.DataFrame({
+    "Scenario": ["Current", "After Reduction"],
+    "Emissions": [total_emissions, new_emissions]
+})
+
+fig = px.bar(
+    simulator_df,
+    x="Scenario",
+    y="Emissions",
+    color="Scenario",
+    text_auto=".2f",
+    title="Current vs Reduced Carbon Footprint"
+)
+st.plotly_chart(fig, use_container_width=True)
 if total_emissions > 0:
     category_shares = {
         category: value / total_emissions * 100
@@ -445,20 +624,95 @@ st.download_button(
 st.divider()
 st.header("Monthly history and trend analysis")
 history = load_history()
+
+# ==========================================
+# MONTHLY HISTORY AND TREND ANALYSIS
+# ==========================================
+
+st.divider()
+st.header("Monthly History and Trend Analysis")
+
+history = load_history()
+
 if history.empty:
-    st.info("Save a monthly record to start building your history.")
+    st.info(
+        "Save monthly records to generate your trend analysis."
+    )
+
 else:
     display_columns = [
         "report_month",
-        "transport_scope",
         "electricity_kg_co2",
-        "public_transport_kg_co2",
-        "private_transport_kg_co2e",
         "transport_kg_co2e",
         "food_kg_co2e",
         "total_kg_co2e",
-        "highest_category",
+        "highest_category"
     ]
-    available_columns = [c for c in display_columns if c in history.columns]
-    st.dataframe(history[available_columns], use_container_width=True, hide_index=True)
 
+    available_columns = [
+        c for c in display_columns if c in history.columns
+    ]
+
+    st.subheader("Saved Monthly Records")
+
+    st.dataframe(
+        history[available_columns],
+        use_container_width=True,
+        hide_index=True
+    )
+
+    if "total_kg_co2e" in history.columns:
+
+        history["report_month"] = pd.to_datetime(
+            history["report_month"],
+            format="%Y-%m"
+        )
+
+        history = history.sort_values("report_month")
+
+        st.subheader("Monthly Carbon Emission Trend")
+
+        fig = px.line(
+            history,
+            x="report_month",
+            y="total_kg_co2e",
+            markers=True,
+            title="Monthly CO₂ Emission Trend"
+        )
+
+        fig.update_layout(
+            xaxis_title="Reporting Month",
+            yaxis_title="Total Emissions (kg CO₂e)"
+        )
+
+        st.plotly_chart(
+            fig,
+            use_container_width=True
+        )
+
+        st.subheader("Category-wise Monthly Comparison")
+
+        trend_df = history.melt(
+            id_vars=["report_month"],
+            value_vars=[
+                "electricity_kg_co2",
+                "transport_kg_co2e",
+                "food_kg_co2e"
+            ],
+            var_name="Category",
+            value_name="Emissions"
+        )
+
+        fig = px.bar(
+            trend_df,
+            x="report_month",
+            y="Emissions",
+            color="Category",
+            barmode="group",
+            title="Monthly Category Comparison"
+        )
+
+        st.plotly_chart(
+            fig,
+            use_container_width=True
+        )
