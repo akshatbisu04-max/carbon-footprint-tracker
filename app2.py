@@ -18,7 +18,7 @@ FACTORS_PATH = DATA_DIR / "emission_factors.csv"
 
 MODEL_PATH = BASE_DIR / "emissions_model.pkl"
 
-HISTORY_PATH = BASE_DIR / "monthly_history.csv"
+HISTORY_PATH = DATA_DIR / "monthly_history.csv"
 # Food & fuel conversion assumptions
 MILK_KG_PER_LITRE = 1.03
 PRIVATE_FUEL_FACTORS = {
@@ -128,6 +128,8 @@ if missing_factors:
 
 def factor_value(activity):
     return float(factor_records[activity]["factor_value"])
+
+
 st.divider()
 
 st.header("Emission Factor Transparency")
@@ -146,14 +148,14 @@ display_factors = factor_table[
         "geography",
         "factor_year",
         "source_name",
-        "source_url"
+        "source_url",
     ]
 ]
 
 st.dataframe(
     display_factors,
     use_container_width=True,
-    hide_index=True
+    hide_index=True,
 )
 
 st.caption(
@@ -167,99 +169,28 @@ st.caption(
 # ==========================================
 
 def load_history():
-
     if HISTORY_PATH.exists():
         return pd.read_csv(HISTORY_PATH)
-
     return pd.DataFrame()
 
 
 def save_monthly_record(record):
+    HISTORY_PATH.parent.mkdir(parents=True, exist_ok=True)
 
     if HISTORY_PATH.exists():
         history = pd.read_csv(HISTORY_PATH)
     else:
         history = pd.DataFrame()
 
-    if not history.empty:
-        history = history[
-            history["report_month"] != record["report_month"]
-        ]
+    if not history.empty and "report_month" in history.columns:
+        history = history[history["report_month"] != record["report_month"]]
 
     new_record = pd.DataFrame([record])
-
-    history = pd.concat(
-        [history, new_record],
-        ignore_index=True
-    )
-
-    history = history.sort_values("report_month")
-    st.subheader("ML-Based Carbon Forecast")
-
-if len(history) >= 3:
-
-    history = history.reset_index(drop=True)
-
-    X = pd.DataFrame({
-        "month_index": range(len(history))
-    })
-
-    y = history["total_kg_co2e"]
-
-    forecast_model = LinearRegression()
-
-    forecast_model.fit(X, y)
-
-    next_month = pd.DataFrame({
-        "month_index": [len(history)]
-    })
-
-    predicted_emissions = float(
-        forecast_model.predict(next_month)[0]
-    )
-
-    predicted_emissions = max(
-        0,
-        predicted_emissions
-    )
-
-    st.metric(
-        "Predicted Next Month Emissions",
-        f"{predicted_emissions:.2f} kg CO2e"
-    )
-
-    forecast_df = pd.DataFrame({
-        "Month": list(range(1, len(history) + 1))
-            + [len(history) + 1],
-
-        "Emissions": list(y)
-            + [predicted_emissions],
-
-        "Type": ["Historical"] * len(history)
-            + ["Predicted"]
-    })
-
-    fig = px.line(
-        forecast_df,
-        x="Month",
-        y="Emissions",
-        color="Type",
-        markers=True,
-        title="Historical vs Predicted Emissions"
-    )
-
-    st.plotly_chart(
-        fig,
-        use_container_width=True
-    )
-
-else:
-    st.info(
-        "Save at least 3 monthly records "
-        "to generate a preliminary forecast."
-    )
-
+    history = pd.concat([history, new_record], ignore_index=True)
+    history = history.sort_values("report_month").reset_index(drop=True)
     history.to_csv(HISTORY_PATH, index=False)
+
+
 # Header
 st.title("AI Carbon Footprint Tracker")
 st.markdown(
@@ -290,11 +221,11 @@ monthly_budget = st.number_input(
     "Set monthly carbon budget (kg CO2e)",
     min_value=10.0,
     value=200.0,
-    step=10.0
+    step=10.0,
 )
-    st.write("• Electricity use")
-    st.write("• Transport (Public & Private)")
-    st.write("• Selected food products")
+st.write("• Electricity use")
+st.write("• Transport (Public & Private)")
+st.write("• Selected food products")
 
 # Activity input sections
 st.header("Activity data")
@@ -393,7 +324,7 @@ with transport_column:
                 step=5.0,
             )
         with priv_col6:
-            default_eff = 15.0 if private_energy_source == "Fossil Fuel" else 15.0
+            default_eff = 15.0
             eff_label = (
                 "Mileage (km/L or km/kg)"
                 if private_energy_source == "Fossil Fuel"
@@ -503,23 +434,17 @@ else:
         f"{abs(budget_difference):.2f} kg CO2e."
     )
 
-budget_percentage = (
-    total_emissions / monthly_budget
-) * 100
+budget_percentage = (total_emissions / monthly_budget) * 100
 
 st.progress(min(budget_percentage / 100, 1.0))
 
-st.metric(
-    "Budget Utilization",
-    f"{budget_percentage:.1f}%"
-)
+st.metric("Budget Utilization", f"{budget_percentage:.1f}%")
 st.divider()
 
 st.header("AI Sustainability Advisor")
 
 suggestions = []
 
-# Electricity recommendations
 if electricity_emissions > 0:
     if electricity_kwh > 200:
         suggestions.append(
@@ -527,11 +452,8 @@ if electricity_emissions > 0:
             "Consider LED lighting and efficient appliances."
         )
     else:
-        suggestions.append(
-            "Continue monitoring electricity consumption."
-        )
+        suggestions.append("Continue monitoring electricity consumption.")
 
-# Transport recommendations
 if private_transport_emissions > public_transport_emissions:
     suggestions.append(
         "Private transport contributes more emissions. "
@@ -544,7 +466,6 @@ if public_transport_emissions > 0:
         "transport-related emissions."
     )
 
-# Food recommendations
 if beef_kg > 0:
     suggestions.append(
         "Consider reducing beef consumption "
@@ -552,11 +473,8 @@ if beef_kg > 0:
     )
 
 if rice_kg > 10:
-    suggestions.append(
-        "Review rice consumption and avoid food wastage."
-    )
+    suggestions.append("Review rice consumption and avoid food wastage.")
 
-# Display recommendations
 if suggestions:
     for i, suggestion in enumerate(suggestions, 1):
         st.info(f"Recommendation {i}: {suggestion}")
@@ -565,6 +483,7 @@ else:
         "Enter your activity data to receive "
         "personalized sustainability recommendations."
     )
+
 if transport_scope == "Both":
     sub1, sub2 = st.columns(2)
     sub1.caption(f"Public transport subtotal: **{public_transport_emissions:,.2f} kg CO₂**")
@@ -578,173 +497,111 @@ if transport_scope == "Both":
 st.divider()
 st.header("Carbon Emission Analytics")
 
-# 1. DONUT CHART - Category contribution
-
 chart_df = pd.DataFrame({
     "Category": list(category_emissions.keys()),
-    "Emissions": list(category_emissions.values())
+    "Emissions": list(category_emissions.values()),
 })
-
 chart_df = chart_df[chart_df["Emissions"] > 0]
 
 col1, col2 = st.columns(2)
 
 with col1:
     st.subheader("Emission Distribution")
-
     if not chart_df.empty:
         fig = px.pie(
             chart_df,
             names="Category",
             values="Emissions",
             hole=0.55,
-            title="Carbon Footprint by Category"
+            title="Carbon Footprint by Category",
         )
-
         fig.update_traces(
             textinfo="percent+label",
-            hovertemplate="%{label}<br>%{value:.2f} kg CO₂e"
+            hovertemplate="%{label}<br>%{value:.2f} kg CO₂e",
         )
-
         st.plotly_chart(fig, use_container_width=True)
     else:
         st.info("Enter activity data to generate chart.")
 
-# 2. BAR CHART - Category comparison
-
 with col2:
     st.subheader("Category Comparison")
-
-    fig = px.bar(
-        chart_df,
-        x="Category",
-        y="Emissions",
-        color="Category",
-        title="Emissions in kg CO₂e",
-        text_auto=".2f"
-    )
-
-    fig.update_layout(showlegend=False)
-    st.plotly_chart(fig, use_container_width=True)
-
-# 3. FOOD EMISSIONS CHART
+    if not chart_df.empty:
+        fig = px.bar(
+            chart_df,
+            x="Category",
+            y="Emissions",
+            color="Category",
+            title="Emissions in kg CO₂e",
+            text_auto=".2f",
+        )
+        fig.update_layout(showlegend=False)
+        st.plotly_chart(fig, use_container_width=True)
+    else:
+        st.info("Enter activity data to generate chart.")
 
 st.subheader("Food-wise Carbon Emissions")
-
 food_df = pd.DataFrame({
     "Food": list(food_components.keys()),
-    "Emissions": list(food_components.values())
+    "Emissions": list(food_components.values()),
 })
-
 fig = px.bar(
     food_df,
     x="Food",
     y="Emissions",
     color="Food",
     title="Food Product Emission Analysis",
-    text_auto=".2f"
+    text_auto=".2f",
 )
-
 st.plotly_chart(fig, use_container_width=True)
 
-# 4. TRANSPORT COMPARISON
-
 st.subheader("Public vs Private Transport")
-
 transport_df = pd.DataFrame({
-    "Transport Type": [
-        "Public Transport",
-        "Private Transport"
-    ],
-    "Emissions": [
-        public_transport_emissions,
-        private_transport_emissions
-    ]
+    "Transport Type": ["Public Transport", "Private Transport"],
+    "Emissions": [public_transport_emissions, private_transport_emissions],
 })
-
 fig = px.bar(
     transport_df,
     x="Transport Type",
     y="Emissions",
     color="Transport Type",
     text_auto=".2f",
-    title="Transport Emission Comparison"
+    title="Transport Emission Comparison",
 )
-
 st.plotly_chart(fig, use_container_width=True)
 
 # 5. CARBON REDUCTION SIMULATOR
-
 st.divider()
 st.header("Carbon Reduction Simulator")
 
-electricity_reduction = st.slider(
-    "Reduce electricity consumption (%)",
-    0, 100, 10
-)
+electricity_reduction = st.slider("Reduce electricity consumption (%)", 0, 100, 10)
+transport_reduction = st.slider("Reduce transport emissions (%)", 0, 100, 10)
+food_reduction = st.slider("Reduce food emissions (%)", 0, 100, 10)
 
-transport_reduction = st.slider(
-    "Reduce transport emissions (%)",
-    0, 100, 10
-)
-
-food_reduction = st.slider(
-    "Reduce food emissions (%)",
-    0, 100, 10
-)
-
-saved_electricity = (
-    electricity_emissions * electricity_reduction / 100
-)
-
-saved_transport = (
-    transport_emissions * transport_reduction / 100
-)
-
-saved_food = (
-    food_emissions * food_reduction / 100
-)
-
-total_saved = (
-    saved_electricity +
-    saved_transport +
-    saved_food
-)
-
+saved_electricity = electricity_emissions * electricity_reduction / 100
+saved_transport = transport_emissions * transport_reduction / 100
+saved_food = food_emissions * food_reduction / 100
+total_saved = saved_electricity + saved_transport + saved_food
 new_emissions = total_emissions - total_saved
 
 m1, m2, m3 = st.columns(3)
-
-m1.metric(
-    "Current Emissions",
-    f"{total_emissions:.2f} kg CO₂e"
-)
-
-m2.metric(
-    "Potential Savings",
-    f"{total_saved:.2f} kg CO₂e",
-    delta=f"-{total_saved:.2f}"
-)
-
-m3.metric(
-    "After Reduction",
-    f"{new_emissions:.2f} kg CO₂e"
-)
+m1.metric("Current Emissions", f"{total_emissions:.2f} kg CO₂e")
+m2.metric("Potential Savings", f"{total_saved:.2f} kg CO₂e", delta=f"-{total_saved:.2f}")
+m3.metric("After Reduction", f"{new_emissions:.2f} kg CO₂e")
 
 simulator_df = pd.DataFrame({
     "Scenario": ["Current", "After Reduction"],
-    "Emissions": [total_emissions, new_emissions]
+    "Emissions": [total_emissions, new_emissions],
 })
-
 fig = px.bar(
     simulator_df,
     x="Scenario",
     y="Emissions",
     color="Scenario",
     text_auto=".2f",
-    title="Current vs Reduced Carbon Footprint"
+    title="Current vs Reduced Carbon Footprint",
 )
 st.plotly_chart(fig, use_container_width=True)
+
 if total_emissions > 0:
     category_shares = {
         category: value / total_emissions * 100
@@ -804,11 +661,6 @@ st.download_button(
     mime="text/csv",
 )
 
-# History
-st.divider()
-st.header("Monthly history and trend analysis")
-history = load_history()
-
 # ==========================================
 # MONTHLY HISTORY AND TREND ANALYSIS
 # ==========================================
@@ -819,10 +671,7 @@ st.header("Monthly History and Trend Analysis")
 history = load_history()
 
 if history.empty:
-    st.info(
-        "Save monthly records to generate your trend analysis."
-    )
-
+    st.info("Save monthly records to generate your trend analysis.")
 else:
     display_columns = [
         "report_month",
@@ -830,110 +679,109 @@ else:
         "transport_kg_co2e",
         "food_kg_co2e",
         "total_kg_co2e",
-        "highest_category"
+        "highest_category",
     ]
-
-    available_columns = [
-        c for c in display_columns if c in history.columns
-    ]
+    available_columns = [c for c in display_columns if c in history.columns]
 
     st.subheader("Saved Monthly Records")
-
     st.dataframe(
         history[available_columns],
         use_container_width=True,
-        hide_index=True
+        hide_index=True,
     )
 
     if "total_kg_co2e" in history.columns:
-
-        history["report_month"] = pd.to_datetime(
-            history["report_month"],
-            format="%Y-%m"
+        history_sorted = history.copy()
+        history_sorted["report_month_dt"] = pd.to_datetime(
+            history_sorted["report_month"],
+            format="%Y-%m",
+            errors="coerce",
         )
-
-        history = history.sort_values("report_month")
+        history_sorted = history_sorted.sort_values("report_month_dt").reset_index(drop=True)
 
         st.subheader("Monthly Carbon Emission Trend")
-
         fig = px.line(
-            history,
-            x="report_month",
+            history_sorted,
+            x="report_month_dt",
             y="total_kg_co2e",
             markers=True,
-            title="Monthly CO₂ Emission Trend"
+            title="Monthly CO₂ Emission Trend",
         )
-
         fig.update_layout(
             xaxis_title="Reporting Month",
-            yaxis_title="Total Emissions (kg CO₂e)"
+            yaxis_title="Total Emissions (kg CO₂e)",
         )
-
-        st.plotly_chart(
-            fig,
-            use_container_width=True
-        )
+        st.plotly_chart(fig, use_container_width=True)
 
         st.subheader("Category-wise Monthly Comparison")
-
-        trend_df = history.melt(
-            id_vars=["report_month"],
+        trend_df = history_sorted.melt(
+            id_vars=["report_month_dt"],
             value_vars=[
                 "electricity_kg_co2",
                 "transport_kg_co2e",
-                "food_kg_co2e"
+                "food_kg_co2e",
             ],
             var_name="Category",
-            value_name="Emissions"
+            value_name="Emissions",
         )
-
         fig = px.bar(
             trend_df,
-            x="report_month",
+            x="report_month_dt",
             y="Emissions",
             color="Category",
             barmode="group",
-            title="Monthly Category Comparison"
+            title="Monthly Category Comparison",
         )
+        st.plotly_chart(fig, use_container_width=True)
 
-        st.plotly_chart(
-            fig,
-            use_container_width=True
+    st.subheader("ML-Based Carbon Forecast")
+    if "total_kg_co2e" in history.columns and len(history) >= 3:
+        forecast_history = history.sort_values("report_month").reset_index(drop=True)
+        X = pd.DataFrame({"month_index": range(len(forecast_history))})
+        y = forecast_history["total_kg_co2e"].astype(float)
+
+        forecast_model = LinearRegression()
+        forecast_model.fit(X, y)
+
+        next_month = pd.DataFrame({"month_index": [len(forecast_history)]})
+        predicted_emissions = max(0.0, float(forecast_model.predict(next_month)[0]))
+
+        st.metric("Predicted Next Month Emissions", f"{predicted_emissions:.2f} kg CO2e")
+
+        forecast_df = pd.DataFrame({
+            "Month": list(range(1, len(forecast_history) + 1)) + [len(forecast_history) + 1],
+            "Emissions": list(y) + [predicted_emissions],
+            "Type": ["Historical"] * len(forecast_history) + ["Predicted"],
+        })
+        fig = px.line(
+            forecast_df,
+            x="Month",
+            y="Emissions",
+            color="Type",
+            markers=True,
+            title="Historical vs Predicted Emissions",
         )
-        st.divider()
+        st.plotly_chart(fig, use_container_width=True)
+    else:
+        st.info("Save at least 3 monthly records to generate a preliminary forecast.")
 
+st.divider()
 st.header("Smart Transport Scenario Simulator")
 
 if show_private and private_km > 0:
-
     st.subheader("Private Vehicle vs Public Bus")
 
     bus_factor = factor_value("intracity_bus")
-
     bus_emissions = private_km * bus_factor
-
     current_private_emissions = private_transport_emissions
 
     col1, col2 = st.columns(2)
+    col1.metric("Current Private Vehicle", f"{current_private_emissions:.2f} kg CO2e")
+    col2.metric("Alternative Public Bus", f"{bus_emissions:.2f} kg CO2e")
 
-    col1.metric(
-        "Current Private Vehicle",
-        f"{current_private_emissions:.2f} kg CO2e"
-    )
-
-    col2.metric(
-        "Alternative Public Bus",
-        f"{bus_emissions:.2f} kg CO2e"
-    )
-
-    savings = (
-        current_private_emissions - bus_emissions
-    )
-
+    savings = current_private_emissions - bus_emissions
     if savings > 0:
-        st.success(
-            f"Potential savings: {savings:.2f} kg CO2e/month"
-        )
+        st.success(f"Potential savings: {savings:.2f} kg CO2e/month")
     elif savings < 0:
         st.warning(
             f"Under these assumptions, bus emissions are "
@@ -943,29 +791,17 @@ if show_private and private_km > 0:
         st.info("Both options have equal estimated emissions.")
 
     scenario_df = pd.DataFrame({
-        "Scenario": [
-            "Current Vehicle",
-            "Public Bus"
-        ],
-        "Emissions": [
-            current_private_emissions,
-            bus_emissions
-        ]
+        "Scenario": ["Current Vehicle", "Public Bus"],
+        "Emissions": [current_private_emissions, bus_emissions],
     })
-
     fig = px.bar(
         scenario_df,
         x="Scenario",
         y="Emissions",
         color="Scenario",
         text_auto=".2f",
-        title="Transport Scenario Comparison"
+        title="Transport Scenario Comparison",
     )
-
     st.plotly_chart(fig, use_container_width=True)
-
 else:
-    st.info(
-        "Enter private vehicle distance to use "
-        "the transport scenario simulator."
-    )
+    st.info("Enter private vehicle distance to use the transport scenario simulator.")
