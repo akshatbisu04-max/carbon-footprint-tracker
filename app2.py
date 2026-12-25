@@ -34,167 +34,243 @@ st.set_page_config(
 # ==========================================
 # MODERN UI / UX STYLING
 # ==========================================
-st.markdown(
+def get_theme_css(dark: bool) -> str:
+    if dark:
+        app_bg = "#0b1510"
+        header_bg = "#0b1510"
+        sidebar_bg = "#102118"
+        card_bg = "#13261c"
+        card_border = "#244734"
+        text_color = "#e6f2ea"
+        placeholder_color = "#b7ccbe"
+        muted_color = "#9fb8a8"
+        heading_primary = "#86efac"
+        heading_secondary = "#4ade80"
+        input_bg = "#183023"
+        input_border = "#234232"
+        stepper_bg = "#102218"
+        selector_bg = "#24362c"
+        selector_border = "#3b5747"
+        code_bg = "#1c3326"
+        track_bg = "#1e3829"
+        btn_bg = "#16a34a"
+        btn_hover = "#15803d"
+        btn_text = "#ffffff"
+        toolbar_color = "#e6f2ea"
+        divider_color = "#244734"
+    else:
+        app_bg = "#f4f8f5"
+        header_bg = "#f4f8f5"
+        sidebar_bg = "#e8f3eb"
+        card_bg = "#ffffff"
+        card_border = "#dce9df"
+        text_color = "#0f172a"
+        placeholder_color = "#64748b"
+        muted_color = "#475569"
+        heading_primary = "#14532d"
+        heading_secondary = "#166534"
+        input_bg = "#ffffff"
+        input_border = "#cbd5e1"
+        stepper_bg = "#f1f5f9"
+        selector_bg = "#edf3ee"
+        selector_border = "#cbd5e1"
+        code_bg = "#e2e8f0"
+        track_bg = "#dce9df"
+        btn_bg = "#15803d"
+        btn_hover = "#166534"
+        btn_text = "#ffffff"
+        toolbar_color = "#0f172a"
+        divider_color = "#dce9df"
+
+    return f"""
+    <style>
+    .stApp {{
+        background-color: {app_bg};
+    }}
+
+    header[data-testid="stHeader"],
+    [data-testid="stToolbar"],
+    [data-testid="stDecoration"] {{
+        background-color: {header_bg} !important;
+        color: {text_color} !important;
+    }}
+
+    .block-container {{
+        max-width: 1350px;
+        padding-top: 2rem;
+        padding-bottom: 3rem;
+    }}
+
+    h1 {{
+        color: {heading_primary} !important;
+        font-weight: 800;
+    }}
+
+    h2, h3 {{
+        color: {heading_secondary} !important;
+        font-weight: 700;
+    }}
+
+    [data-testid="stMetric"] {{
+        background: {card_bg};
+        border: 1px solid {card_border};
+        padding: 20px;
+        border-radius: 16px;
+        box-shadow: 0 3px 12px rgba(0,0,0,0.08);
+    }}
+
+    [data-testid="stSidebar"] {{
+        background-color: {sidebar_bg};
+    }}
+
+    hr {{
+        border-color: {divider_color};
+    }}
+
+    .stApp,
+    .stApp p,
+    .stApp span,
+    .stApp label,
+    .stApp div,
+    [data-testid="stSidebar"],
+    [data-testid="stSidebar"] p,
+    [data-testid="stSidebar"] span,
+    [data-testid="stSidebar"] label {{
+        color: {text_color};
+    }}
+
+    .stCaption,
+    [data-testid="stCaptionContainer"] {{
+        color: {muted_color} !important;
+    }}
+
+    .hero-banner,
+    .hero-banner h1,
+    .hero-banner p {{
+        color: #ffffff !important;
+    }}
+
+    .stButton > button,
+    .stDownloadButton > button {{
+        background-color: {btn_bg} !important;
+        color: {btn_text} !important;
+        border-radius: 10px;
+        border: none;
+        padding: 10px 20px;
+        font-weight: 600;
+    }}
+
+    .stButton > button:hover,
+    .stDownloadButton > button:hover {{
+        background-color: {btn_hover} !important;
+        color: {btn_text} !important;
+    }}
+
+    .stButton > button *,
+    .stDownloadButton > button *,
+    [data-testid="baseButton-primary"],
+    [data-testid="baseButton-primary"] * {{
+        color: {btn_text} !important;
+        fill: {btn_text} !important;
+    }}
+
+    .stNumberInput input,
+    .stTextInput input {{
+        border-radius: 9px;
+        background-color: {input_bg} !important;
+        color: {text_color} !important;
+        border-color: {input_border} !important;
+    }}
+
+    .stTextInput input::placeholder,
+    .stNumberInput input::placeholder {{
+        color: {placeholder_color} !important;
+        -webkit-text-fill-color: {placeholder_color} !important;
+        opacity: 1 !important;
+    }}
+
+    .stTextInput input::-webkit-input-placeholder,
+    .stNumberInput input::-webkit-input-placeholder {{
+        color: {placeholder_color} !important;
+        -webkit-text-fill-color: {placeholder_color} !important;
+        opacity: 1 !important;
+    }}
+
+    [data-testid="stDateInput"] input,
+    [data-testid="stDateInput"] div[data-baseweb="input"],
+    div[data-testid="stSelectbox"] div[data-baseweb="select"],
+    div[data-testid="stSelectbox"] div[data-baseweb="select"] * {{
+        background-color: {selector_bg} !important;
+        color: {text_color} !important;
+        -webkit-text-fill-color: {text_color} !important;
+        border-color: {selector_border} !important;
+    }}
+
+    div[data-testid="stSelectbox"] svg {{
+        color: {text_color} !important;
+        fill: {text_color} !important;
+    }}
+
+    div[data-baseweb="popover"] div,
+    div[data-testid="stSelectbox"] ul[role="listbox"] li,
+    div[data-testid="stSelectbox"] ul[role="listbox"] li * {{
+        background-color: {card_bg} !important;
+        color: {text_color} !important;
+        -webkit-text-fill-color: {text_color} !important;
+    }}
+
+    [data-testid="stProgress"] > div > div {{
+        background-color: {track_bg} !important;
+    }}
+
+    [data-testid="stNumberInput"] button {{
+        background-color: {stepper_bg} !important;
+        color: {text_color} !important;
+        border-color: {input_border} !important;
+    }}
+
+    [data-testid="stProgress"] [role="progressbar"],
+    [data-testid="stProgress"] [role="progressbar"] > div {{
+        background-color: {track_bg} !important;
+    }}
+
+    code {{
+        background-color: {code_bg} !important;
+        color: {text_color} !important;
+        border: 1px solid {card_border};
+        border-radius: 6px;
+        padding: 2px 6px;
+    }}
+
+    [data-testid="stElementToolbar"] button,
+    [data-testid="stElementToolbar"] a,
+    [data-testid="stElementToolbar"] span,
+    [data-testid="stElementToolbar"] svg {{
+        color: {toolbar_color} !important;
+    }}
+
+    [data-testid="stElementToolbar"] svg [fill="none"] {{
+        fill: none !important;
+    }}
+
+    [data-testid="stElementToolbar"] svg [stroke] {{
+        stroke: {toolbar_color} !important;
+    }}
+
+    [data-testid="stDataFrame"],
+    [data-testid="stDataFrame"] > div {{
+        background-color: {card_bg} !important;
+        border: 1px solid {card_border} !important;
+        border-radius: 12px;
+    }}
+    </style>
     """
-<style>
-/* Main background */
-.stApp {
-    background-color: #f4f8f5;
-}
-
-/* Main container */
-.block-container {
-    max-width: 1350px;
-    padding-top: 2rem;
-    padding-bottom: 3rem;
-}
-
-/* Main headings */
-h1 {
-    color: #14532d;
-    font-weight: 800;
-}
-
-h2, h3 {
-    color: #166534;
-    font-weight: 700;
-}
-
-/* Metric cards */
-[data-testid="stMetric"] {
-    background: white;
-    border: 1px solid #dce9df;
-    padding: 20px;
-    border-radius: 16px;
-    box-shadow: 0 3px 12px rgba(0,0,0,0.04);
-}
-
-/* Sidebar */
-[data-testid="stSidebar"] {
-    background-color: #e8f3eb;
-}
-
-/* Buttons */
-.stButton > button {
-    background-color: #15803d;
-    color: white;
-    border-radius: 10px;
-    border: none;
-    padding: 10px 20px;
-    font-weight: 600;
-}
-
-.stButton > button:hover {
-    background-color: #166534;
-    color: white;
-}
-
-/* Input fields */
-.stNumberInput input,
-.stTextInput input {
-    border-radius: 9px;
-}
-
-/* Dataframes */
-[data-testid="stDataFrame"] {
-    border-radius: 12px;
-}
-
-/* Dividers */
-hr {
-    border-color: #dce9df;
-}
-
-.small-note {
-    color: #647067;
-    font-size: 0.9rem;
-}
-
-.stApp,
-.stApp p,
-.stApp span,
-.stApp label,
-.stApp div,
-[data-testid="stSidebar"],
-[data-testid="stSidebar"] p,
-[data-testid="stSidebar"] span,
-[data-testid="stSidebar"] label {
-    color: #0f172a;
-}
-
-.stCaption,
-[data-testid="stCaptionContainer"] {
-    color: #475569 !important;
-}
-
-/* Keep the green hero banner text white */
-.hero-banner,
-.hero-banner h1,
-.hero-banner p {
-    color: #ffffff !important;
-}
-
-[data-testid="stElementToolbar"] button,
-[data-testid="stElementToolbar"] a,
-[data-testid="stElementToolbar"] span,
-[data-testid="stElementToolbar"] svg {
-    color: #000000 !important;
-}
-
-[data-testid="stElementToolbar"] svg [fill="none"] {
-    fill: none !important;
-}
-
-[data-testid="stElementToolbar"] svg [stroke] {
-    stroke: #000000 !important;
-}
-
-.stButton > button,
-.stDownloadButton > button {
-    background-color: #15803d !important;
-    color: #ffffff !important;
-    border-radius: 10px;
-    border: none;
-    padding: 10px 20px;
-    font-weight: 600;
-}
-
-.stButton > button:hover,
-.stDownloadButton > button:hover {
-    background-color: #166534 !important;
-    color: #ffffff !important;
-}
-
-.stButton > button *,
-.stDownloadButton > button *,
-[data-testid="baseButton-primary"],
-[data-testid="baseButton-primary"] * {
-    color: #ffffff !important;
-    fill: #ffffff !important;
-}
 
 
-div[data-testid="stSelectbox"] div[data-baseweb="select"],
-div[data-testid="stSelectbox"] div[data-baseweb="select"] * {
-    color: #000000 !important;
-    -webkit-text-fill-color: #000000 !important;
-}
+if "dark_mode" not in st.session_state:
+    st.session_state.dark_mode = False
 
-div[data-testid="stSelectbox"] svg {
-    color: #000000 !important;
-    fill: #000000 !important;
-}
-
-div[data-baseweb="popover"] div,
-div[data-testid="stSelectbox"] ul[role="listbox"] li,
-div[data-testid="stSelectbox"] ul[role="listbox"] li * {
-    color: #000000 !important;
-    -webkit-text-fill-color: #000000 !important;
-}
-</style>
-""",
-    unsafe_allow_html=True,
-)
+st.markdown(get_theme_css(st.session_state.dark_mode), unsafe_allow_html=True)
 
 
 # ==========================================
@@ -218,6 +294,7 @@ DEFAULT_STATE = {
     "poultry_kg": 0.0,
     "beef_kg": 0.0,
 }
+
 
 if "nav_page" not in st.session_state:
     st.session_state.nav_page = "🏠 Overview"
@@ -277,6 +354,344 @@ def load_history():
     if HISTORY_PATH.exists():
         return pd.read_csv(HISTORY_PATH)
     return pd.DataFrame()
+
+
+def apply_chart_theme(fig):
+    template = "plotly_dark" if st.session_state.get("dark_mode", False) else "plotly_white"
+    fig.update_layout(
+        template=template,
+        paper_bgcolor="rgba(0,0,0,0)",
+        plot_bgcolor="rgba(0,0,0,0)",
+    )
+    return fig
+
+
+def render_csv_table(df: pd.DataFrame, key: str = "csv_table"):
+    """Render CSV tables with Streamlit's compact icon-only hover toolbar."""
+    dark = bool(st.session_state.get("dark_mode", False))
+
+    if dark:
+        table_bg = "#13261c"
+        header_bg = "#183023"
+        header_color = "#cfe3d6"
+        cell_color = "#e6f2ea"
+        border_color = "#244734"
+        row_border = "#1b3326"
+        hover_bg = "#1a3326"
+        icon_color = "#cbd5e1"
+        icon_hover_bg = "rgba(255, 255, 255, 0.08)"
+        menu_bg = "#102118"
+        search_bg = "#183023"
+        active_color = "#4ade80"
+        scroll_track = "#0f1e16"
+        scroll_thumb = "#2d5740"
+    else:
+        table_bg = "#ffffff"
+        header_bg = "#f8fafc"
+        header_color = "#334155"
+        cell_color = "#0f172a"
+        border_color = "#cbd5e1"
+        row_border = "#e2e8f0"
+        hover_bg = "#f1f5f9"
+        icon_color = "#475569"
+        icon_hover_bg = "rgba(15, 23, 42, 0.06)"
+        menu_bg = "#ffffff"
+        search_bg = "#f8fafc"
+        active_color = "#15803d"
+        scroll_track = "#f1f5f9"
+        scroll_thumb = "#94a3b8"
+
+    table_html = df.to_html(index=False, classes="eco-csv-table", escape=True)
+    csv_text = df.to_csv(index=False)
+
+    style_html = textwrap.dedent(f"""
+<style>
+.eco-table-host {{
+    position: relative;
+    margin-bottom: 0.5rem;
+}}
+.eco-table-toolbar {{
+    position: absolute;
+    top: -30px;
+    right: 4px;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.12s ease;
+}}
+.eco-table-host:hover .eco-table-toolbar,
+.eco-table-toolbar.is-open {{
+    opacity: 1;
+    pointer-events: auto;
+}}
+.eco-icon-btn {{
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: {icon_color};
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+}}
+.eco-icon-btn:hover {{
+    background: {icon_hover_bg};
+    color: {cell_color};
+}}
+.eco-icon-btn.is-active {{
+    color: {active_color};
+    background: {icon_hover_bg};
+}}
+.eco-icon-btn svg {{
+    width: 15px;
+    height: 15px;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}}
+.eco-toolbar-search {{
+    display: none;
+    width: 150px;
+    height: 24px;
+    margin-right: 4px;
+    padding: 0 8px;
+    border-radius: 6px;
+    border: 1px solid {border_color};
+    background: {search_bg};
+    color: {cell_color};
+    font-size: 12px;
+    outline: none;
+}}
+.eco-toolbar-search.is-open {{
+    display: inline-block;
+}}
+.eco-col-popover {{
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    z-index: 30;
+    min-width: 190px;
+    max-height: 240px;
+    overflow-y: auto;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: {menu_bg};
+    border: 1px solid {border_color};
+    box-shadow: 0 8px 20px rgba(0,0,0,0.22);
+    display: none;
+}}
+.eco-col-popover.is-open {{
+    display: block;
+}}
+.eco-col-popover label {{
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12px;
+    color: {cell_color};
+    padding: 4px 2px;
+    cursor: pointer;
+}}
+.eco-csv-wrap {{
+    max-height: 420px;
+    overflow: auto;
+    border: 1px solid {border_color};
+    border-radius: 6px;
+    background: {table_bg};
+    scrollbar-color: {scroll_thumb} {scroll_track};
+}}
+.eco-table-host:fullscreen,
+.eco-table-host:-webkit-full-screen {{
+    padding: 36px 20px 20px;
+    background: {table_bg};
+}}
+.eco-table-host:fullscreen .eco-table-toolbar,
+.eco-table-host:-webkit-full-screen .eco-table-toolbar {{
+    top: 8px;
+    right: 24px;
+    opacity: 1;
+    pointer-events: auto;
+}}
+.eco-table-host:fullscreen .eco-csv-wrap,
+.eco-table-host:-webkit-full-screen .eco-csv-wrap {{
+    max-height: calc(100vh - 64px);
+}}
+.eco-csv-table {{
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    background: {table_bg};
+    color: {cell_color};
+    font-size: 13px;
+    line-height: 1.35;
+}}
+.eco-csv-table th {{
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: {header_bg};
+    color: {header_color};
+    font-weight: 500;
+    text-align: left;
+    padding: 8px 12px;
+    border-bottom: 1px solid {border_color};
+    border-right: 1px solid {row_border};
+    white-space: nowrap;
+}}
+.eco-csv-table td {{
+    padding: 7px 12px;
+    border-bottom: 1px solid {row_border};
+    border-right: 1px solid {row_border};
+    color: {cell_color};
+    white-space: nowrap;
+}}
+.eco-csv-table th:last-child,
+.eco-csv-table td:last-child {{
+    border-right: none;
+}}
+.eco-csv-table tbody tr:last-child td {{
+    border-bottom: none;
+}}
+.eco-csv-table tbody tr:hover td {{
+    background: {hover_bg};
+}}
+</style>
+""").strip()
+
+    st.markdown(style_html, unsafe_allow_html=True)
+
+    host_id = f"eco-host-{key}"
+    eye_svg = '<svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>'
+    dl_svg = '<svg viewBox="0 0 24 24"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 20h16"/></svg>'
+    search_svg = '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.35-4.35"/></svg>'
+    expand_svg = '<svg viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>'
+
+    st.markdown(
+        f"""
+        <div id="{host_id}" class="eco-table-host">
+            <div class="eco-table-toolbar" data-toolbar>
+                <input class="eco-toolbar-search" type="text" placeholder="Search..." data-search />
+                <button type="button" class="eco-icon-btn" title="Columns" aria-label="Columns" data-cols-btn>{eye_svg}</button>
+                <button type="button" class="eco-icon-btn" title="Download CSV" aria-label="Download CSV" data-csv-btn>{dl_svg}</button>
+                <button type="button" class="eco-icon-btn" title="Search" aria-label="Search" data-search-btn>{search_svg}</button>
+                <button type="button" class="eco-icon-btn" title="Fullscreen" aria-label="Fullscreen" data-expand-btn>{expand_svg}</button>
+            </div>
+            <div class="eco-col-popover" data-popover></div>
+            <div class="eco-csv-wrap">{table_html}</div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    components.html(
+        f"""
+        <script>
+        (function() {{
+            const doc = window.parent.document;
+            const host = doc.getElementById("{host_id}");
+            if (!host || host.dataset.pillInit === "1") return;
+            host.dataset.pillInit = "1";
+
+            const table = host.querySelector("table.eco-csv-table");
+            const toolbar = host.querySelector("[data-toolbar]");
+            const search = host.querySelector("[data-search]");
+            const searchBtn = host.querySelector("[data-search-btn]");
+            const colsBtn = host.querySelector("[data-cols-btn]");
+            const csvBtn = host.querySelector("[data-csv-btn]");
+            const expandBtn = host.querySelector("[data-expand-btn]");
+            const popover = host.querySelector("[data-popover]");
+            if (!table) return;
+
+            const headers = Array.from(table.querySelectorAll("thead th"));
+            popover.innerHTML = "";
+            headers.forEach((th, idx) => {{
+                const label = doc.createElement("label");
+                const cb = doc.createElement("input");
+                cb.type = "checkbox";
+                cb.checked = true;
+                cb.addEventListener("change", () => {{
+                    const display = cb.checked ? "" : "none";
+                    th.style.display = display;
+                    table.querySelectorAll("tbody tr").forEach(tr => {{
+                        const td = tr.children[idx];
+                        if (td) td.style.display = display;
+                    }});
+                }});
+                label.appendChild(cb);
+                label.appendChild(doc.createTextNode(th.textContent.trim()));
+                popover.appendChild(label);
+            }});
+
+            const syncToolbarState = () => {{
+                const open = popover.classList.contains("is-open") || search.classList.contains("is-open") || !!search.value;
+                toolbar.classList.toggle("is-open", open);
+            }};
+
+            searchBtn.addEventListener("click", (e) => {{
+                e.stopPropagation();
+                const open = search.classList.toggle("is-open");
+                searchBtn.classList.toggle("is-active", open);
+                if (open) search.focus();
+                syncToolbarState();
+            }});
+
+            search.addEventListener("input", () => {{
+                const q = search.value.trim().toLowerCase();
+                table.querySelectorAll("tbody tr").forEach(tr => {{
+                    const match = !q || tr.textContent.toLowerCase().includes(q);
+                    tr.style.display = match ? "" : "none";
+                }});
+            }});
+
+            colsBtn.addEventListener("click", (e) => {{
+                e.stopPropagation();
+                const open = popover.classList.toggle("is-open");
+                colsBtn.classList.toggle("is-active", open);
+                syncToolbarState();
+            }});
+
+            doc.addEventListener("click", (e) => {{
+                if (!popover.contains(e.target) && e.target !== colsBtn && !colsBtn.contains(e.target)) {{
+                    popover.classList.remove("is-open");
+                    colsBtn.classList.remove("is-active");
+                    syncToolbarState();
+                }}
+            }});
+
+            const csvData = {csv_text!r};
+            csvBtn.addEventListener("click", () => {{
+                const blob = new Blob([csvData], {{ type: "text/csv;charset=utf-8;" }});
+                const url = URL.createObjectURL(blob);
+                const a = doc.createElement("a");
+                a.href = url;
+                a.download = "{key}.csv";
+                doc.body.appendChild(a);
+                a.click();
+                doc.body.removeChild(a);
+                URL.revokeObjectURL(url);
+            }});
+
+            expandBtn.addEventListener("click", () => {{
+                if (!doc.fullscreenElement) {{
+                    (host.requestFullscreen || host.webkitRequestFullscreen)?.call(host);
+                }} else {{
+                    (doc.exitFullscreen || doc.webkitExitFullscreen)?.call(doc);
+                }}
+            }});
+        }})();
+        </script>
+        """,
+        height=0,
+    )
+
 
 
 def save_monthly_record(record):
@@ -435,7 +850,6 @@ with st.sidebar:
             st.rerun()
 
     page = st.session_state.nav_page
-
 
     st.divider()
     st.subheader("📅 Reporting Period")
@@ -668,13 +1082,11 @@ if page == "🏠 Overview":
             step=0.25,
         )
 
-    # Calculate results
     res = compute_emissions()
     total_emissions = res["total_emissions"]
     budget_difference = monthly_budget - total_emissions
     budget_percentage = (total_emissions / monthly_budget) * 100
 
-    # KPI Dashboard
     st.divider()
     st.header("📊 Your Carbon Overview")
 
@@ -684,7 +1096,6 @@ if page == "🏠 Overview":
     metric3.metric("🚗 Transport", f"{res['transport_emissions']:,.2f}", "kg CO2e")
     metric4.metric("🍃 Food", f"{res['food_emissions']:,.2f}", "kg CO2e")
 
-    # Budget Status
     st.divider()
     st.subheader("🎯 Carbon Budget Status")
 
@@ -705,7 +1116,6 @@ if page == "🏠 Overview":
 
     st.progress(min(budget_percentage / 100, 1.0))
 
-    # Save & Export
     st.divider()
     current_record = {
         "report_month": report_month,
@@ -801,7 +1211,7 @@ elif page == "📊 Analytics":
                     hole=0.6,
                     color_discrete_sequence=["#16a34a", "#2563eb", "#eab308"],
                 )
-                fig.update_layout(template="plotly_white")
+                apply_chart_theme(fig)
                 st.plotly_chart(fig, use_container_width=True)
             else:
                 st.info("Enter activity data in Overview to view the chart.")
@@ -816,7 +1226,8 @@ elif page == "📊 Analytics":
                     color="Category",
                     text_auto=".2f",
                 )
-                fig.update_layout(template="plotly_white", showlegend=False)
+                fig.update_layout(showlegend=False)
+                apply_chart_theme(fig)
                 st.plotly_chart(fig, use_container_width=True)
             else:
                 st.info("Enter activity data in Overview to view the chart.")
@@ -832,10 +1243,10 @@ elif page == "📊 Analytics":
         if food_df["Emissions"].sum() > 0:
             fig = px.bar(food_df, x="Food", y="Emissions", color="Food", text_auto=".2f")
             fig.update_layout(
-                template="plotly_white",
                 xaxis_title="Food Products",
                 yaxis_title="Emissions (kg CO2e)",
             )
+            apply_chart_theme(fig)
             st.plotly_chart(fig, use_container_width=True)
         else:
             st.info("Enter food quantities in Overview to view the breakdown.")
@@ -850,7 +1261,7 @@ elif page == "📊 Analytics":
                 color="Transport Type",
                 text_auto=".2f",
             )
-            fig.update_layout(template="plotly_white")
+            apply_chart_theme(fig)
             st.plotly_chart(fig, use_container_width=True)
         else:
             st.info("Enter transport distance in Overview to compare modes.")
@@ -886,7 +1297,7 @@ elif page == "📊 Analytics":
             text_auto=".2f",
             title="Current vs Reduced Carbon Footprint",
         )
-        fig.update_layout(template="plotly_white")
+        apply_chart_theme(fig)
         st.plotly_chart(fig, use_container_width=True)
 
 
@@ -942,7 +1353,6 @@ elif page == "🤖 AI Insights":
     else:
         st.info("Enter your activity data in Overview to receive sustainability recommendations.")
 
-    # Smart Transport Scenario Simulator
     st.divider()
     st.header("Smart Transport Scenario Simulator")
 
@@ -982,12 +1392,11 @@ elif page == "🤖 AI Insights":
             text_auto=".2f",
             title="Transport Scenario Comparison",
         )
-        fig.update_layout(template="plotly_white")
+        apply_chart_theme(fig)
         st.plotly_chart(fig, use_container_width=True)
     else:
         st.info("Enter private vehicle distance in Overview to use the transport scenario simulator.")
 
-    # ML-Based Carbon Forecast
     st.divider()
     st.header("ML-Based Carbon Forecast")
     history = load_history()
@@ -1021,7 +1430,7 @@ elif page == "🤖 AI Insights":
             markers=True,
             title="Historical vs Predicted Emissions",
         )
-        fig.update_layout(template="plotly_white")
+        apply_chart_theme(fig)
         st.plotly_chart(fig, use_container_width=True)
     else:
         st.info("Save at least 3 monthly records in Overview to generate a preliminary forecast.")
@@ -1048,7 +1457,7 @@ elif page == "📅 Monthly History":
         available_columns = [c for c in display_columns if c in history.columns]
 
         st.subheader("Saved Monthly Records")
-        st.dataframe(history[available_columns], use_container_width=True, hide_index=True)
+        render_csv_table(history[available_columns])
 
         if "total_kg_co2e" in history.columns:
             history_sorted = history.copy()
@@ -1068,10 +1477,10 @@ elif page == "📅 Monthly History":
                 title="Monthly CO₂ Emission Trend",
             )
             fig.update_layout(
-                template="plotly_white",
                 xaxis_title="Reporting Month",
                 yaxis_title="Total Emissions (kg CO₂e)",
             )
+            apply_chart_theme(fig)
             st.plotly_chart(fig, use_container_width=True)
 
             st.subheader("Category-wise Monthly Comparison")
@@ -1093,7 +1502,7 @@ elif page == "📅 Monthly History":
                 barmode="group",
                 title="Monthly Category Comparison",
             )
-            fig.update_layout(template="plotly_white")
+            apply_chart_theme(fig)
             st.plotly_chart(fig, use_container_width=True)
 
 
@@ -1116,7 +1525,7 @@ elif page == "⚙️ Settings":
             "source_url",
         ]
     ]
-    st.dataframe(display_factors, use_container_width=True, hide_index=True)
+    render_csv_table(display_factors)
     st.caption("Emission estimates depend on the accuracy, geography and year of the selected factors.")
 
     st.divider()
@@ -1132,37 +1541,56 @@ elif page == "⚙️ Settings":
         """
     )
 
+    st.subheader("Appearance")
+    dark_mode = st.toggle(
+        "🌙 Dark Mode",
+        value=bool(st.session_state.dark_mode),
+        help="Switch between the Eco Light and Dark themes.",
+    )
+    if dark_mode != st.session_state.dark_mode:
+        st.session_state.dark_mode = dark_mode
+        st.rerun()
+
+
 components.html(
     """
     <script>
     (function () {
-        const doc = window.parent.document;
-        if (doc.__autoSelectBound) return;
-        doc.__autoSelectBound = true;
+        let doc;
+        try {
+            doc = window.parent.document;
+        } catch (e) {
+            return;
+        }
+        if (!doc) return;
 
-        doc.addEventListener(
-            "focusin",
-            function (event) {
-                const target = event.target;
-                if (!target) return;
+        if (doc.__autoSelectHandler) {
+            doc.removeEventListener("focusin", doc.__autoSelectHandler, true);
+        }
 
-                const isInput =
-                    target.tagName === "INPUT" &&
-                    (target.type === "text" || target.type === "number");
+        doc.__autoSelectHandler = function (event) {
+            const target = event.target;
+            if (!target || target.tagName !== "INPUT") return;
+            if (target.type !== "text" && target.type !== "number") return;
 
-                if (!isInput) return;
-
-                // Slight delay lets Streamlit/BaseWeb finish its own click/focus handling
-                setTimeout(() => {
-                    try {
+            setTimeout(() => {
+                try {
+                    if (doc.activeElement !== target) return;
+                    if (target.type === "number") {
+                        const prevType = target.type;
+                        target.type = "text";
+                        target.setSelectionRange(0, target.value.length);
+                        target.type = prevType;
+                    } else {
                         target.select();
-                    } catch (e) {}
-                }, 0);
-            },
-            true
-        );
+                    }
+                } catch (e) {}
+            }, 30);
+        };
+
+        doc.addEventListener("focusin", doc.__autoSelectHandler, true);
     })();
     </script>
     """,
-    height=0,
+    height=1,
 )
