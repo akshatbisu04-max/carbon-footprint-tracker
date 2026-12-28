@@ -1430,116 +1430,116 @@ elif page == "📅 Monthly History":
     st.header("📅 Monthly History and Trend Analysis")
     history = load_history()
     # Database Statistics
-st.subheader("🗄️ Database Management")
-
-if not history.empty:
-
-    col1, col2, col3 = st.columns(3)
-
-    col1.metric(
-        "Total Records",
-        len(history)
-    )
-
-    col2.metric(
-        "Total Carbon Emissions",
-        f"{history['total_kg_co2e'].sum():,.2f} kg"
-    )
-
-    col3.metric(
-        "Average Monthly Emissions",
-        f"{history['total_kg_co2e'].mean():,.2f} kg"
-    )
-
-    st.divider()
-
-    st.subheader("🔍 Search Monthly Record")
-
-    available_months = sorted(
-        history["report_month"].dropna().unique().tolist()
-    )
-
-    selected_month = st.selectbox(
-        "Select month to retrieve data",
-        available_months
-    )
-
-    if st.button("Retrieve Database Record"):
-
-        record = get_month_record(selected_month)
-
-        if record:
-            st.success("Record retrieved successfully!")
-
-            st.json(record)
-
-        else:
-            st.warning("No record found.")
-
-else:
-    st.info("Database is currently empty.")
-
-    if history.empty:
-        st.info("No saved records yet. Enter data and click 'Save or update this month' in Overview.")
+    st.subheader("🗄️ Database Management")
+    
+    if not history.empty:
+    
+        col1, col2, col3 = st.columns(3)
+    
+        col1.metric(
+            "Total Records",
+            len(history)
+        )
+    
+        col2.metric(
+            "Total Carbon Emissions",
+            f"{history['total_kg_co2e'].sum():,.2f} kg"
+        )
+    
+        col3.metric(
+            "Average Monthly Emissions",
+            f"{history['total_kg_co2e'].mean():,.2f} kg"
+        )
+    
+        st.divider()
+    
+        st.subheader("🔍 Search Monthly Record")
+    
+        available_months = sorted(
+            history["report_month"].dropna().unique().tolist()
+        )
+    
+        selected_month = st.selectbox(
+            "Select month to retrieve data",
+            available_months
+        )
+    
+        if st.button("Retrieve Database Record"):
+    
+            record = get_month_record(selected_month)
+    
+            if record:
+                st.success("Record retrieved successfully!")
+    
+                st.json(record)
+    
+            else:
+                st.warning("No record found.")
+    
     else:
-        display_columns = [
-            "report_month",
-            "electricity_kg_co2",
-            "transport_kg_co2e",
-            "food_kg_co2e",
-            "total_kg_co2e",
-            "highest_category",
-        ]
-        available_columns = [c for c in display_columns if c in history.columns]
-
-        st.subheader("Saved Monthly Records")
-        render_csv_table(history[available_columns])
-
-        if "total_kg_co2e" in history.columns:
-            history_sorted = history.copy()
-            history_sorted["report_month_dt"] = pd.to_datetime(
-                history_sorted["report_month"],
-                format="%Y-%m",
-                errors="coerce",
-            )
-            history_sorted = history_sorted.sort_values("report_month_dt").reset_index(drop=True)
-
-            st.subheader("Monthly Carbon Emission Trend")
-            fig = px.line(
-                history_sorted,
-                x="report_month_dt",
-                y="total_kg_co2e",
-                markers=True,
-                title="Monthly CO₂ Emission Trend",
-            )
-            fig.update_layout(
-                xaxis_title="Reporting Month",
-                yaxis_title="Total Emissions (kg CO₂e)",
-            )
-            apply_chart_theme(fig)
-            st.plotly_chart(fig, use_container_width=True)
-
-            st.subheader("Category-wise Monthly Comparison")
-            trend_df = history_sorted.melt(
-                id_vars=["report_month_dt"],
-                value_vars=[
-                    "electricity_kg_co2",
-                    "transport_kg_co2e",
-                    "food_kg_co2e",
-                ],
-                var_name="Category",
-                value_name="Emissions",
-            )
-            fig = px.bar(
-                trend_df,
-                x="report_month_dt",
-                y="Emissions",
-                color="Category",
-                barmode="group",
-                title="Monthly Category Comparison",
-            )
-            apply_chart_theme(fig)
-            st.plotly_chart(fig, use_container_width=True)
+        st.info("Database is currently empty.")
+    
+        if history.empty:
+            st.info("No saved records yet. Enter data and click 'Save or update this month' in Overview.")
+        else:
+            display_columns = [
+                "report_month",
+                "electricity_kg_co2",
+                "transport_kg_co2e",
+                "food_kg_co2e",
+                "total_kg_co2e",
+                "highest_category",
+            ]
+            available_columns = [c for c in display_columns if c in history.columns]
+    
+            st.subheader("Saved Monthly Records")
+            render_csv_table(history[available_columns])
+    
+            if "total_kg_co2e" in history.columns:
+                history_sorted = history.copy()
+                history_sorted["report_month_dt"] = pd.to_datetime(
+                    history_sorted["report_month"],
+                    format="%Y-%m",
+                    errors="coerce",
+                )
+                history_sorted = history_sorted.sort_values("report_month_dt").reset_index(drop=True)
+    
+                st.subheader("Monthly Carbon Emission Trend")
+                fig = px.line(
+                    history_sorted,
+                    x="report_month_dt",
+                    y="total_kg_co2e",
+                    markers=True,
+                    title="Monthly CO₂ Emission Trend",
+                )
+                fig.update_layout(
+                    xaxis_title="Reporting Month",
+                    yaxis_title="Total Emissions (kg CO₂e)",
+                )
+                apply_chart_theme(fig)
+                st.plotly_chart(fig, use_container_width=True)
+    
+                st.subheader("Category-wise Monthly Comparison")
+                trend_df = history_sorted.melt(
+                    id_vars=["report_month_dt"],
+                    value_vars=[
+                        "electricity_kg_co2",
+                        "transport_kg_co2e",
+                        "food_kg_co2e",
+                    ],
+                    var_name="Category",
+                    value_name="Emissions",
+                )
+                fig = px.bar(
+                    trend_df,
+                    x="report_month_dt",
+                    y="Emissions",
+                    color="Category",
+                    barmode="group",
+                    title="Monthly Category Comparison",
+                )
+                apply_chart_theme(fig)
+                st.plotly_chart(fig, use_container_width=True)
 
 
 # ==========================================
