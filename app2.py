@@ -13,6 +13,11 @@ from database import (
     load_history as database_load_history,
     get_month_record,
     delete_month_record
+from auth import (
+    init_auth_database,
+    register_user,
+    login_user
+)
 )
 import streamlit.components.v1 as components
 
@@ -32,12 +37,94 @@ PRIVATE_FUEL_FACTORS = {
 }
 PRIVATE_GRID_FACTOR = 0.716  # Illustrative kg CO2e/kWh
 
-st.set_page_config(
-    page_title="Carbon Footprint Tracker",
-    page_icon="🌱",
-    layout="wide",
-)
+# Initialize authentication database
+init_auth_database()
+
+# Session state
+if "current_user" not in st.session_state:
+    st.session_state.current_user = None
+
+# Login / Signup screen
+if st.session_state.current_user is None:
+
+    st.title("🌱 Carbon Footprint Tracker")
+    st.subheader("Welcome! Login or create your account.")
+
+    login_tab, signup_tab = st.tabs(["Login", "Sign Up"])
+
+    with login_tab:
+        st.subheader("Login to your account")
+
+        login_email = st.text_input(
+            "Email",
+            key="login_email"
+        )
+
+        login_password = st.text_input(
+            "Password",
+            type="password",
+            key="login_password"
+        )
+
+        if st.button("Login", key="login_button"):
+            user = login_user(login_email, login_password)
+
+            if user:
+                st.session_state.current_user = user
+                st.success("Login successful!")
+                st.rerun()
+            else:
+                st.error("Invalid email or password.")
+
+    with signup_tab:
+        st.subheader("Create a new account")
+
+        signup_username = st.text_input(
+            "Full Name",
+            key="signup_username"
+        )
+
+        signup_email = st.text_input(
+            "Email",
+            key="signup_email"
+        )
+
+        signup_password = st.text_input(
+            "Password (minimum 8 characters)",
+            type="password",
+            key="signup_password"
+        )
+
+        if st.button("Create Account", key="signup_button"):
+            success, message = register_user(
+                signup_username,
+                signup_email,
+                signup_password
+            )
+
+            if success:
+                st.success(message + " Please login.")
+            else:
+                st.error(message)
+
+    st.stop()
+
+
+# Initialize main application database after login
 init_database()
+
+# Show logged-in user in sidebar
+st.sidebar.success(
+    f"Welcome, {st.session_state.current_user['username']}!"
+)
+
+if st.sidebar.button("Logout"):
+    st.session_state.current_user = None
+    st.rerun()
+
+# Existing dashboard code continues below this line
+
+
 
 # ==========================================
 # MODERN UI / UX STYLING
