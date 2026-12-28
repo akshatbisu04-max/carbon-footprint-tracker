@@ -446,7 +446,7 @@ def load_optional_ml_model():
 
 
 def load_history():
-    return database_load_history()
+    return database_load_history(user_id)
 
 def apply_chart_theme(fig):
     template = "plotly_dark" if st.session_state.get("dark_mode", False) else "plotly_white"
@@ -783,9 +783,10 @@ def render_csv_table(df: pd.DataFrame, key: str = "csv_table"):
         """,
         height=0,
     )
-def save_monthly_record(record):
-    database_save_monthly_record(user_id,record)
-factor_table = load_factors()
+def save_monthly_record(user_id,record):
+    user_id = st.session_state.current_user["id"]
+
+    database_save_monthly_record(user_id, record)
 factor_records = factor_table.set_index("activity").to_dict(orient="index")
 ml_model = load_optional_ml_model()
 
@@ -1553,7 +1554,8 @@ elif page == "📅 Monthly History":
     
         if st.button("Retrieve Database Record"):
     
-            record = get_month_record(selected_month)
+            user_id = st.session_state.current_user["id"]
+            record = get_month_record(user_id, selected_month)
     
             if record:
                 st.success("Record retrieved successfully!")
