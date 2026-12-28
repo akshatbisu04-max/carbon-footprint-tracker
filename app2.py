@@ -111,7 +111,7 @@ if st.session_state.current_user is None:
 
 
 # Initialize main application database after login
-init_database()
+init_database(user_id)
 
 # Show logged-in user in sidebar
 st.sidebar.success(
@@ -784,7 +784,7 @@ def render_csv_table(df: pd.DataFrame, key: str = "csv_table"):
         height=0,
     )
 def save_monthly_record(record):
-    database_save_monthly_record(record)
+    database_save_monthly_record(user_id,record)
 factor_table = load_factors()
 factor_records = factor_table.set_index("activity").to_dict(orient="index")
 ml_model = load_optional_ml_model()
