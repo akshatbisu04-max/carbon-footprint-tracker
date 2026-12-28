@@ -13,12 +13,14 @@ from database import (
     load_history as database_load_history,
     get_month_record,
     delete_month_record
+)
+
 from auth import (
     init_auth_database,
     register_user,
     login_user
 )
-)
+
 import streamlit.components.v1 as components
 
 # Paths
@@ -109,7 +111,7 @@ if st.session_state.current_user is None:
 
     st.stop()
 
-
+user_id = st.session_state.current_user["id"]
 # Initialize main application database after login
 init_database(user_id)
 
@@ -314,6 +316,21 @@ def get_theme_css(dark: bool) -> str:
         -webkit-text-fill-color: {text_color} !important;
     }}
 
+    [data-testid="stPills"] button,
+    [data-testid="stButtonGroup"] button,
+    div[data-baseweb="popover"],
+    div[data-baseweb="popover"] > div,
+    div[data-baseweb="menu"],
+    div[data-baseweb="menu"] ul,
+    div[data-baseweb="menu"] li,
+    [data-testid="stDataFrame"] [role="grid"],
+    [data-testid="stDataFrame"] [role="gridcell"],
+    [data-testid="stDataFrame"] [role="columnheader"] {{
+        background-color: {card_bg} !important;
+        color: {text_color} !important;
+        border-color: {card_border} !important;
+    }}
+
     [data-testid="stProgress"] > div > div {{
         background-color: {track_bg} !important;
     }}
@@ -357,6 +374,27 @@ def get_theme_css(dark: bool) -> str:
         background-color: {card_bg} !important;
         border: 1px solid {card_border} !important;
         border-radius: 12px;
+    }}
+
+    div[data-baseweb="calendar"],
+    div[data-baseweb="calendar"] * {{
+        background-color: {card_bg} !important;
+        color: {text_color} !important;
+        -webkit-text-fill-color: {text_color} !important;
+    }}
+
+    div[data-baseweb="popover"] ul[role="listbox"],
+    div[data-baseweb="popover"] ul[role="listbox"] li,
+    div[data-baseweb="popover"] ul[role="listbox"] li * {{
+        background-color: {card_bg} !important;
+        color: {text_color} !important;
+        -webkit-text-fill-color: {text_color} !important;
+    }}
+
+    div[data-baseweb="calendar"] [aria-selected="true"] {{
+        background-color: {btn_bg} !important;
+        color: {btn_text} !important;
+        -webkit-text-fill-color: {btn_text} !important;
     }}
     </style>
     """
@@ -446,6 +484,7 @@ def load_optional_ml_model():
 
 
 def load_history():
+    user_id = st.session_state.current_user["id"]
     return database_load_history(user_id)
 
 def apply_chart_theme(fig):
@@ -660,7 +699,7 @@ def render_csv_table(df: pd.DataFrame, key: str = "csv_table"):
 
     st.markdown(style_html, unsafe_allow_html=True)
 
-    host_id = f"eco-host-{key}"
+    host_id = f"eco-host-{key}-{'dark' if dark else 'light'}"
     eye_svg = '<svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>'
     dl_svg = '<svg viewBox="0 0 24 24"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 20h16"/></svg>'
     search_svg = '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.35-4.35"/></svg>'
@@ -783,10 +822,13 @@ def render_csv_table(df: pd.DataFrame, key: str = "csv_table"):
         """,
         height=0,
     )
-def save_monthly_record(user_id,record):
+def save_monthly_record(record):
     user_id = st.session_state.current_user["id"]
-
     database_save_monthly_record(user_id, record)
+
+factor_table = load_factors()
+factor_records = factor_table.set_index("activity").to_dict(orient="index")
+
 factor_records = factor_table.set_index("activity").to_dict(orient="index")
 ml_model = load_optional_ml_model()
 
@@ -1389,17 +1431,24 @@ elif page == "🤖 AI Insights":
         highest_category = res["highest_category"]
         highest_value = category_emissions[highest_category]
 
+        is_dark = bool(st.session_state.get("dark_mode", False))
+        card_bg = "#13261c" if is_dark else "#e8f5e9"
+        card_border = "#22c55e" if is_dark else "#16a34a"
+        title_color = "#86efac" if is_dark else "#14532d"
+        value_color = "#ffffff" if is_dark else "#0f172a"
+        sub_color = "#cbd5e1" if is_dark else "#334155"
+
         st.markdown(
             f"""
         <div style="
-            background:#e8f5e9;
+            background:{card_bg};
             padding:22px;
             border-radius:15px;
-            border-left:6px solid #16a34a;
+            border-left:6px solid {card_border};
         ">
-            <h3>🌱 Your Biggest Emission Contributor</h3>
-            <h2>{highest_category}</h2>
-            <p>Estimated emissions: <b>{highest_value:.2f} kg CO2e</b></p>
+            <h3 style="color:{title_color}; margin-top:0;">🌱 Your Biggest Emission Contributor</h3>
+            <h2 style="color:{value_color}; margin:4px 0;">{highest_category}</h2>
+            <p style="color:{sub_color}; margin:0;">Estimated emissions: <b>{highest_value:.2f} kg CO2e</b></p>
         </div>
         """,
             unsafe_allow_html=True,
@@ -1553,17 +1602,49 @@ elif page == "📅 Monthly History":
         )
     
         if st.button("Retrieve Database Record"):
-    
             user_id = st.session_state.current_user["id"]
             record = get_month_record(user_id, selected_month)
-    
+
             if record:
-                st.success("Record retrieved successfully!")
-    
-                st.json(record)
-    
+                st.success(f"Record retrieved for **{record.get('report_month', selected_month)}**")
+
+                m1, m2, m3, m4 = st.columns(4)
+                m1.metric("Total", f"{record.get('total_kg_co2e', 0):.2f} kg CO₂e")
+                m2.metric("Electricity", f"{record.get('electricity_kg_co2', 0):.2f} kg CO₂e")
+                m3.metric("Transport", f"{record.get('transport_kg_co2e', 0):.2f} kg CO₂e")
+                m4.metric("Food", f"{record.get('food_kg_co2e', 0):.2f} kg CO₂e")
+
+                def fmt_num(val, unit=""):
+                    if val is None or pd.isna(val):
+                        return "—"
+                    return f"{float(val):.2f}{unit}"
+
+                def fmt_text(val):
+                    if val is None or pd.isna(val) or str(val).strip() == "":
+                        return "—"
+                    return str(val)
+
+                details_df = pd.DataFrame(
+                    [
+                        {"Field": "Reporting Month", "Value": fmt_text(record.get("report_month"))},
+                        {"Field": "Transport Scope", "Value": fmt_text(record.get("transport_scope"))},
+                        {"Field": "Electricity Usage", "Value": fmt_num(record.get("electricity_kwh"), " kWh")},
+                        {"Field": "Public Travel Mode", "Value": fmt_text(record.get("public_travel_mode"))},
+                        {"Field": "Public Distance", "Value": fmt_num(record.get("public_travel_km"), " km")},
+                        {"Field": "Public Emissions", "Value": fmt_num(record.get("public_transport_kg_co2"), " kg CO₂e")},
+                        {"Field": "Private Vehicle", "Value": fmt_text(record.get("private_vehicle_name"))},
+                        {"Field": "Vehicle Type", "Value": fmt_text(record.get("private_vehicle_type"))},
+                        {"Field": "Fuel Type", "Value": fmt_text(record.get("private_fuel_type"))},
+                        {"Field": "Private Distance", "Value": fmt_num(record.get("private_km"), " km")},
+                        {"Field": "Private Emissions", "Value": fmt_num(record.get("private_transport_kg_co2e"), " kg CO₂e")},
+                        {"Field": "Highest Category", "Value": fmt_text(record.get("highest_category"))},
+                        {"Field": "Last Updated", "Value": fmt_text(record.get("updated_at"))},
+                    ]
+                )
+                render_csv_table(details_df, key="retrieved_record")
             else:
                 st.warning("No record found.")
+
     
     else:
         st.info("Database is currently empty.")
