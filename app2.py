@@ -7,6 +7,13 @@ import pandas as pd
 import plotly.express as px
 from sklearn.linear_model import LinearRegression
 import streamlit as st
+from database import (
+    init_database,
+    save_monthly_record as database_save_monthly_record,
+    load_history as database_load_history,
+    get_month_record,
+    delete_month_record
+)
 import streamlit.components.v1 as components
 
 # Paths
@@ -30,6 +37,7 @@ st.set_page_config(
     page_icon="🌱",
     layout="wide",
 )
+init_database()
 
 # ==========================================
 # MODERN UI / UX STYLING
@@ -351,10 +359,7 @@ def load_optional_ml_model():
 
 
 def load_history():
-    if HISTORY_PATH.exists():
-        return pd.read_csv(HISTORY_PATH)
-    return pd.DataFrame()
-
+    return database_load_history()
 
 def apply_chart_theme(fig):
     template = "plotly_dark" if st.session_state.get("dark_mode", False) else "plotly_white"
@@ -691,26 +696,8 @@ def render_csv_table(df: pd.DataFrame, key: str = "csv_table"):
         """,
         height=0,
     )
-
-
-
 def save_monthly_record(record):
-    HISTORY_PATH.parent.mkdir(parents=True, exist_ok=True)
-
-    if HISTORY_PATH.exists():
-        history = pd.read_csv(HISTORY_PATH)
-    else:
-        history = pd.DataFrame()
-
-    if not history.empty and "report_month" in history.columns:
-        history = history[history["report_month"] != record["report_month"]]
-
-    new_record = pd.DataFrame([record])
-    history = pd.concat([history, new_record], ignore_index=True)
-    history = history.sort_values("report_month").reset_index(drop=True)
-    history.to_csv(HISTORY_PATH, index=False)
-
-
+    database_save_monthly_record(record)
 factor_table = load_factors()
 factor_records = factor_table.set_index("activity").to_dict(orient="index")
 ml_model = load_optional_ml_model()
@@ -1442,6 +1429,55 @@ elif page == "🤖 AI Insights":
 elif page == "📅 Monthly History":
     st.header("📅 Monthly History and Trend Analysis")
     history = load_history()
+    # Database Statistics
+st.subheader("🗄️ Database Management")
+
+if not history.empty:
+
+    col1, col2, col3 = st.columns(3)
+
+    col1.metric(
+        "Total Records",
+        len(history)
+    )
+
+    col2.metric(
+        "Total Carbon Emissions",
+        f"{history['total_kg_co2e'].sum():,.2f} kg"
+    )
+
+    col3.metric(
+        "Average Monthly Emissions",
+        f"{history['total_kg_co2e'].mean():,.2f} kg"
+    )
+
+    st.divider()
+
+    st.subheader("🔍 Search Monthly Record")
+
+    available_months = sorted(
+        history["report_month"].dropna().unique().tolist()
+    )
+
+    selected_month = st.selectbox(
+        "Select month to retrieve data",
+        available_months
+    )
+
+    if st.button("Retrieve Database Record"):
+
+        record = get_month_record(selected_month)
+
+        if record:
+            st.success("Record retrieved successfully!")
+
+            st.json(record)
+
+        else:
+            st.warning("No record found.")
+
+else:
+    st.info("Database is currently empty.")
 
     if history.empty:
         st.info("No saved records yet. Enter data and click 'Save or update this month' in Overview.")
