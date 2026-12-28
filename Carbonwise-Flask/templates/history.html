@@ -1,0 +1,94 @@
+{% extends 'base.html' %}
+
+{% block title %}History | Carbonwise{% endblock %}
+
+{% block content %}
+
+<!-- Page header -->
+<header class="page-header">
+    <div>
+        <span class="section-label">YOUR ACTIVITY</span>
+        <h1>Calculation history</h1>
+        <p>Only your account's saved records are shown here.</p>
+    </div>
+</header>
+
+
+<!-- Calculation history table -->
+<section class="panel table-wrap">
+
+    {% if records %}
+
+        <table class="data-table">
+
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Travel</th>
+                    <th>Electricity</th>
+                    <th>LPG</th>
+                    <th>Food</th>
+                    <th>Waste</th>
+                    <th>Total CO₂e</th>
+                    <th>Cluster</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for r in records %}
+
+                    <tr>
+
+                        <td>{{ r.created_at }}</td>
+
+                        <td>
+                            {{ r.distance }} km · {{ r.transport }}
+                        </td>
+
+                        <td>{{ r.electricity }}</td>
+
+                        <td>{{ r.lpg }}</td>
+
+                        <td>{{ r.food }}</td>
+
+                        <td>{{ r.waste }} kg/wk</td>
+
+                        <td>
+                            <strong>
+                                {{ '%.2f'|format(r.total_emissions) }} kg
+                            </strong>
+                        </td>
+
+                        <td>{{ r.cluster }}</td>
+
+                    </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    {% else %}
+
+        <!-- Empty history state -->
+        <div class="empty-state">
+
+            <h2>No activity records yet</h2>
+
+            <p>
+                Use the calculator to save your first footprint estimate.
+            </p>
+
+            <a class="btn-primary" href="{{ url_for('home') }}#tracker">
+                Start calculating
+            </a>
+
+        </div>
+
+    {% endif %}
+
+</section>
+
+{% endblock %}

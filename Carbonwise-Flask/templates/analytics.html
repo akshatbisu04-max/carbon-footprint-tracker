@@ -1,0 +1,180 @@
+{% extends 'base.html' %}
+
+{% block title %}Analytics | Carbonwise{% endblock %}
+
+{% block content %}
+
+<header class="page-header">
+    <div>
+        <span class="section-label">PERSONAL TRENDS</span>
+        <h1>Carbon analytics</h1>
+        <p>Compare your latest estimate with your own previous records.</p>
+    </div>
+</header>
+
+<!-- Analytics summary cards -->
+<section class="stats-grid">
+
+    <article class="stat-card">
+        <span>Latest estimate</span>
+        <strong>
+            {{ '%.2f'|format(latest) if latest is not none else '—' }}
+        </strong>
+        <small>kg CO₂e / month</small>
+    </article>
+
+    <article class="stat-card">
+        <span>Previous-record baseline</span>
+        <strong>
+            {{ '%.2f'|format(baseline) if baseline is not none else '—' }}
+        </strong>
+        <small>Average of earlier records</small>
+    </article>
+
+    <article class="stat-card">
+        <span>Change from baseline</span>
+        <strong>
+            {% if change is not none %}
+                {{ '%+.2f'|format(change) }}
+            {% else %}
+                —
+            {% endif %}
+        </strong>
+
+        <small>
+            {% if percentage is not none %}
+                {{ '%+.1f'|format(percentage) }}%
+            {% else %}
+                Need at least two records
+            {% endif %}
+        </small>
+    </article>
+
+</section>
+
+<!-- Emission spike notification -->
+{% if spike %}
+
+<div class="alert-warning">
+    Your latest estimate is more than 20% above your previous-record average.
+</div>
+
+{% elif baseline is not none %}
+
+<div class="alert-success">
+    No increase above the 20% comparison threshold was detected.
+</div>
+
+{% endif %}
+
+<!-- Historical trend chart -->
+<section class="panel">
+
+    <h2>Historical emissions trend</h2>
+
+    {% if records|length >= 2 %}
+
+        <div class="trend-chart">
+            <canvas id="historyChart"></canvas>
+        </div>
+
+    {% else %}
+
+        <div class="empty-state">
+            <p>
+                Complete at least two calculations to see a trend
+                and baseline comparison.
+            </p>
+        </div>
+
+    {% endif %}
+
+</section>
+
+<!-- Methodology explanation -->
+<section class="panel">
+
+    <h2>How this analysis works</h2>
+
+    <p>
+        Baseline = average of all saved calculations before the
+        latest one. A possible spike is flagged when the latest
+        total exceeds that baseline by more than 20%.
+        This is a simple personal comparison, not a clinical
+        or statistical diagnosis.
+    </p>
+
+</section>
+
+{% endblock %}
+
+
+{% block scripts %}
+
+{% if records|length >= 2 %}
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script id="history-data" type="application/json">
+    {{ records|tojson }}
+</script>
+
+<script>
+
+const rows = JSON.parse(
+    document.getElementById('history-data').textContent
+).reverse();
+
+new Chart(document.getElementById('historyChart'), {
+
+    type: 'line',
+
+    data: {
+
+        labels: rows.map(
+            (r, i) => r.created_at || ('Record ' + (i + 1))
+        ),
+
+        datasets: [{
+
+            label: 'Monthly CO₂e (kg)',
+
+            data: rows.map(
+                r => r.total_emissions
+            ),
+
+            borderColor: '#176b45',
+
+            backgroundColor: 'rgba(23,107,69,.12)',
+
+            fill: true,
+
+            tension: 0.28
+
+        }]
+
+    },
+
+    options: {
+
+        responsive: true,
+
+        maintainAspectRatio: false,
+
+        scales: {
+
+            y: {
+                beginAtZero: true
+            }
+
+        }
+
+    }
+
+});
+
+</script>
+
+{% endif %}
+
+{% endblock %}

@@ -1,0 +1,64 @@
+{% extends 'base.html' %}
+
+{% block title %}Login | Carbonwise{% endblock %}
+
+{% block content %}
+
+<div class="auth-wrap">
+
+    <form class="auth-card" method="post">
+
+        <h1>Welcome back 🌱</h1>
+
+        <p>
+            Log in to view your activity and reports.
+        </p>
+
+
+        <!-- Email -->
+        <label for="email">
+            Email
+        </label>
+
+        <input
+            type="email"
+            id="email"
+            name="email"
+            required
+            autocomplete="email"
+        >
+
+
+        <!-- Password -->
+        <label for="password">
+            Password
+        </label>
+
+        <input
+            type="password"
+            id="password"
+            name="password"
+            required
+            autocomplete="current-password"
+        >
+
+
+        <!-- Login button -->
+        <button class="btn-primary" type="submit">
+            Log in
+        </button>
+
+
+        <!-- Registration link -->
+        <p>
+            New to Carbonwise?
+            <a href="{{ url_for('register') }}">
+                Create an account
+            </a>
+        </p>
+
+    </form>
+
+</div>
+
+{% endblock %}

@@ -1,0 +1,183 @@
+{% extends 'base.html' %}
+{% block title %}Carbon Report | Carbonwise{% endblock %}
+
+{% block content %}
+
+<header class="page-header">
+    <div>
+        <span class="section-label">ANALYSIS COMPLETE</span>
+        <h1>Your carbon report 🌱</h1>
+        <p>Estimated monthly emissions across five activity areas.</p>
+    </div>
+    <span class="status-pill">Calculation saved</span>
+</header>
+
+<section class="stats-grid report-grid">
+    {% for label,key,icon in [
+        ('Total monthly emissions','total_emissions','🌍'),
+        ('Transportation','transport_emissions','🚗'),
+        ('Electricity','electricity_emissions','⚡'),
+        ('LPG','lpg_emissions','🔥'),
+        ('Food','food_emissions','🥗'),
+        ('Waste','waste_emissions','♻️')
+    ] %}
+    <article class="stat-card">
+        <span>{{ icon }} {{ label }}</span>
+        <strong>{{ '%.2f'|format(results[key]) }}</strong>
+        <small>kg CO₂e / month</small>
+    </article>
+    {% endfor %}
+</section>
+
+<section class="two-column">
+
+    <article class="panel chart-panel">
+        <h2>Emission breakdown</h2>
+        <div class="chart-container">
+            <canvas id="carbonChart"
+                data-values='{{ [results.transport_emissions,results.electricity_emissions,results.lpg_emissions,results.food_emissions,results.waste_emissions]|tojson }}'>
+            </canvas>
+        </div>
+    </article>
+
+    <article class="panel">
+        <h2>Machine learning analysis</h2>
+
+        <div class="cluster-number">{{ cluster }}</div>
+
+        <h3>Activity profile cluster</h3>
+
+        <h3 class="cluster-label">{{ cluster_name }}</h3>
+
+        <p>
+            Cluster IDs are model-generated groups, not performance
+            scores or environmental grades.
+        </p>
+
+        <hr>
+
+        <h3>Personal baseline comparison</h3>
+
+        {% if baseline is not none %}
+            <p>
+                Previous-record average:
+                <strong>{{ baseline }} kg CO₂e</strong>
+            </p>
+
+            <p>
+                Latest change:
+                <strong>{{ '%+.2f'|format(change) }} kg CO₂e</strong>
+            </p>
+        {% else %}
+            <p>
+                Save another calculation to establish your personal
+                historical baseline.
+            </p>
+        {% endif %}
+
+        {% if spike %}
+            <div class="alert-warning">
+                Your latest estimate is more than 20% above your
+                previous-record average. Review the largest source below.
+            </div>
+        {% else %}
+            <div class="alert-success">
+                No increase above the 20% comparison threshold was detected.
+            </div>
+        {% endif %}
+    </article>
+
+</section>
+
+<section class="panel">
+    <h2>🤖 Sustainability recommendations</h2>
+
+    <p class="muted">
+        {{ ai_text.provider if ai_text else 'Local recommendation engine' }}
+    </p>
+
+    <h3>
+        Largest source:
+        {{ ai_text.highest_source if ai_text else 'Not available' }}
+    </h3>
+
+    <div class="recommendation-grid">
+        {% if ai_text %}
+            {% for item in ai_text.suggestions %}
+                <article class="recommendation">
+                    <h3>{{ loop.index }}. {{ item.title }}</h3>
+                    <p>{{ item.description }}</p>
+                </article>
+            {% endfor %}
+        {% endif %}
+    </div>
+</section>
+
+<section class="panel methodology-note">
+    <h3>How to interpret this estimate</h3>
+    <p>
+        Food and mixed-waste values use simplified category-level
+        assumptions. All factors are configurable and should be
+        validated against the factor set approved for your project.
+        See <code>METHODOLOGY.md</code> in the project folder.
+    </p>
+</section>
+
+<div class="page-actions">
+    <a class="btn-primary" href="{{ url_for('home') }}#tracker">
+        Calculate again
+    </a>
+
+    <a class="btn-secondary" href="{{ url_for('history') }}">
+        View history
+    </a>
+
+    <a class="btn-secondary" href="{{ url_for('analytics') }}">
+        View analytics
+    </a>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script>
+const el = document.getElementById('carbonChart');
+
+if (el && window.Chart) {
+    const vals = JSON.parse(el.dataset.values);
+
+    new Chart(el, {
+        type: 'doughnut',
+        data: {
+            labels: ['Transport', 'Electricity', 'LPG', 'Food', 'Waste'],
+            datasets: [{
+                data: vals,
+                backgroundColor: [
+                    '#176b45',
+                    '#73a98a',
+                    '#e9b45b',
+                    '#7b9bd1',
+                    '#b9c9bd'
+                ],
+                borderColor: '#fff',
+                borderWidth: 3
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '66%',
+            plugins: {
+                legend: {
+                    position: 'bottom'
+                }
+            }
+        }
+    });
+}
+</script>
+
+{% endblock %}

@@ -1,0 +1,94 @@
+{% extends 'base.html' %}
+
+{% block title %}Register | Carbonwise{% endblock %}
+
+{% block content %}
+
+<div class="auth-wrap">
+
+    <form class="auth-card" method="post">
+
+        <h1>Create your account 🌱</h1>
+
+        <p>
+            Track your personal carbon footprint.
+        </p>
+
+
+        <!-- Full name -->
+        <label for="name">
+            Full name
+        </label>
+
+        <input
+            type="text"
+            id="name"
+            name="name"
+            required
+            autocomplete="name"
+        >
+
+
+        <!-- Email -->
+        <label for="email">
+            Email
+        </label>
+
+        <input
+            type="email"
+            id="email"
+            name="email"
+            required
+            autocomplete="email"
+        >
+
+
+        <!-- Password -->
+        <label for="password">
+            Password (minimum 8 characters)
+        </label>
+
+        <input
+            type="password"
+            id="password"
+            name="password"
+            minlength="8"
+            required
+            autocomplete="new-password"
+        >
+
+
+        <!-- Confirm password -->
+        <label for="confirm_password">
+            Confirm password
+        </label>
+
+        <input
+            type="password"
+            id="confirm_password"
+            name="confirm_password"
+            minlength="8"
+            required
+            autocomplete="new-password"
+        >
+
+
+        <!-- Register button -->
+        <button class="btn-primary" type="submit">
+            Create account
+        </button>
+
+
+        <!-- Login link -->
+        <p>
+            Already registered?
+            <a href="{{ url_for('login') }}">
+                Log in
+            </a>
+        </p>
+
+    </form>
+
+</div>
+
+{% endblock %}

@@ -1,0 +1,343 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard | Carbonwise{% endblock %}
+
+{% block content %}
+
+<!-- Hero section -->
+<section class="hero-section">
+
+    <div class="hero-content">
+
+        <span class="hero-tag">
+            PERSONAL SUSTAINABILITY DASHBOARD
+        </span>
+
+        <h1>
+            Understand your impact.
+            <span>Make it lighter.</span>
+        </h1>
+
+        <p>
+            Estimate your monthly footprint, identify the biggest
+            contributors, and track how your habits change over time.
+        </p>
+
+        <div class="hero-buttons">
+
+            <a class="btn-primary" href="#tracker">
+                Calculate footprint
+            </a>
+
+            <a class="btn-secondary" href="{{ url_for('analytics') }}">
+                View analytics
+            </a>
+
+        </div>
+
+    </div>
+
+    <div class="hero-visual">
+        🌍
+    </div>
+
+</section>
+
+
+<!-- Dashboard statistics -->
+<section class="stats-grid">
+
+    <article class="stat-card">
+
+        <span>Latest monthly footprint</span>
+
+        <strong>
+            {{ '%.2f'|format(latest.total_emissions) if latest else '—' }}
+        </strong>
+
+        <small>kg CO₂e / month</small>
+
+    </article>
+
+
+    <article class="stat-card">
+
+        <span>Largest source</span>
+
+        <strong class="stat-text">
+
+            {% if latest %}
+
+                {{ [
+                    ('Transport', latest.transport_emissions),
+                    ('Electricity', latest.electricity_emissions),
+                    ('LPG', latest.lpg_emissions),
+                    ('Food', latest.food_emissions),
+                    ('Waste', latest.waste_emissions)
+                ]|sort(attribute=1)|last|first }}
+
+            {% else %}
+
+                —
+
+            {% endif %}
+
+        </strong>
+
+        <small>Based on latest calculation</small>
+
+    </article>
+
+
+    <article class="stat-card">
+
+        <span>ML activity cluster</span>
+
+        <strong>
+            {{ latest.cluster if latest else '—' }}
+        </strong>
+
+        <small>Unsupervised profile group</small>
+
+    </article>
+
+</section>
+
+
+<!-- Carbon footprint calculator -->
+<section class="tracker-section" id="tracker">
+
+    <div class="section-heading-row">
+
+        <div>
+
+            <span class="section-label">
+                MEASURE YOUR IMPACT
+            </span>
+
+            <h2>Calculate your carbon footprint</h2>
+
+            <p>
+                Enter weekly or monthly values as labelled.
+                Results are estimates.
+            </p>
+
+        </div>
+
+        <span class="tracker-icon">🌱</span>
+
+    </div>
+
+
+    <form action="{{ url_for('calculate') }}"
+          method="post"
+          class="tracker-form">
+
+
+        <!-- Transportation -->
+        <div class="form-category">
+
+            <h3>🚗 Transportation</h3>
+
+            <div class="form-grid">
+
+                <div class="form-group">
+
+                    <label for="distance">
+                        Weekly travel distance (km)
+                    </label>
+
+                    <input
+                        type="number"
+                        id="distance"
+                        name="distance"
+                        min="0"
+                        step="any"
+                        required
+                        placeholder="e.g. 50"
+                    >
+
+                </div>
+
+
+                <div class="form-group">
+
+                    <label for="transport">
+                        Main transport mode
+                    </label>
+
+                    <select id="transport" name="transport" required>
+
+                        <option value="car">Car</option>
+
+                        <option value="bike">Motorcycle / bike</option>
+
+                        <option value="bus">Bus</option>
+
+                        <option value="train">Train</option>
+
+                        <option value="cycle">Bicycle</option>
+
+                        <option value="walk">Walking</option>
+
+                    </select>
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- Household energy -->
+        <div class="form-category">
+
+            <h3>⚡ Household energy</h3>
+
+            <div class="form-grid">
+
+                <div class="form-group">
+
+                    <label for="electricity">
+                        Monthly electricity (kWh)
+                    </label>
+
+                    <input
+                        type="number"
+                        id="electricity"
+                        name="electricity"
+                        min="0"
+                        step="any"
+                        required
+                        placeholder="e.g. 120"
+                    >
+
+                </div>
+
+
+                <div class="form-group">
+
+                    <label for="lpg">
+                        Monthly LPG used (kg)
+                    </label>
+
+                    <input
+                        type="number"
+                        id="lpg"
+                        name="lpg"
+                        min="0"
+                        step="any"
+                        required
+                        placeholder="e.g. 5"
+                    >
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- Lifestyle and waste -->
+        <div class="form-category">
+
+            <h3>🍃 Lifestyle and waste</h3>
+
+            <div class="form-grid">
+
+                <div class="form-group">
+
+                    <label for="food">
+                        Typical food preference
+                    </label>
+
+                    <select id="food" name="food" required>
+
+                        <option value="vegan">Vegan</option>
+
+                        <option value="vegetarian" selected>
+                            Vegetarian
+                        </option>
+
+                        <option value="non_vegetarian">
+                            Non-vegetarian
+                        </option>
+
+                    </select>
+
+                </div>
+
+
+                <div class="form-group">
+
+                    <label for="waste">
+                        Weekly mixed waste (kg)
+                    </label>
+
+                    <input
+                        type="number"
+                        id="waste"
+                        name="waste"
+                        min="0"
+                        step="any"
+                        required
+                        placeholder="e.g. 3"
+                    >
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- Submit button -->
+        <button class="btn-primary calculate-btn" type="submit">
+            Calculate my footprint →
+        </button>
+
+    </form>
+
+</section>
+
+
+<!-- Latest emission breakdown -->
+{% if latest %}
+
+<section class="panel">
+
+    <h2>Latest emission breakdown</h2>
+
+    <div class="breakdown-grid">
+
+        {% for label, key in [
+            ('Transport', 'transport_emissions'),
+            ('Electricity', 'electricity_emissions'),
+            ('LPG', 'lpg_emissions'),
+            ('Food', 'food_emissions'),
+            ('Waste', 'waste_emissions')
+        ] %}
+
+            <div>
+
+                <span>{{ label }}</span>
+
+                <strong>
+                    {{ '%.2f'|format(latest[key]) }} kg
+                </strong>
+
+            </div>
+
+        {% endfor %}
+
+    </div>
+
+    <a class="text-link" href="{{ url_for('history') }}">
+        View all calculations →
+    </a>
+
+</section>
+
+{% endif %}
+
+{% endblock %}
