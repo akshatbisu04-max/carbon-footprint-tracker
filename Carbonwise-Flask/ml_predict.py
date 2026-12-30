@@ -1,39 +1,97 @@
-"""K-Means lifestyle profile model. Trains a local model if model artifacts are absent."""
-from pathlib import Path
-import numpy as np
-import joblib
-from sklearn.cluster import KMeans
-from sklearn.preprocessing import StandardScaler
-BASE = Path(__file__).resolve().parent
-MODEL_DIR = BASE / 'model'
-MODEL_PATH, SCALER_PATH = MODEL_DIR/'kmeans_model.pkl', MODEL_DIR/'scaler.pkl'
-FEATURES = ['monthly_travel_km','electricity_kwh','lpg_kg','food_index','weekly_waste_kg']
-FOOD_INDEX = {'vegan':1.0,'vegetarian':2.0,'non_vegetarian':3.0}
+"""Prediction module for the Carbonwise K-Means model."""
 
-def _train():
-    rng = np.random.default_rng(42)
-    centers = np.array([[35,90,3,1,1],[120,180,6,2,3],[260,320,12,3,6]],dtype=float)
-    data = np.vstack([rng.normal(c, [12,25,1.2,.25,.8], size=(120,5)) for c in centers])
-    data = np.clip(data, 0, None)
-    scaler = StandardScaler().fit(data)
-    model = KMeans(n_clusters=3, random_state=42, n_init=10).fit(scaler.transform(data))
-    MODEL_DIR.mkdir(exist_ok=True)
-    joblib.dump(model, MODEL_PATH); joblib.dump(scaler, SCALER_PATH)
+from pathlib import Path
+
+import joblib
+import numpy as np
+
+from model.train_model import (
+    MODEL_PATH,
+    SCALER_PATH,
+    FOOD_ENCODING,
+    train_model
+)
+
+
+FOOD_INDEX = {
+    "vegan": 1,
+    "vegetarian": 2,
+    "non_vegetarian": 3
+}
+
+
+def load_model():
+    """Load trained model or train it if artifacts are missing."""
+
+    if not MODEL_PATH.exists() or not SCALER_PATH.exists():
+        return train_model()
+
+    model = joblib.load(MODEL_PATH)
+    scaler = joblib.load(SCALER_PATH)
+
     return model, scaler
 
-def _load():
-    if not MODEL_PATH.exists() or not SCALER_PATH.exists(): return _train()
-    return joblib.load(MODEL_PATH), joblib.load(SCALER_PATH)
 
-def predict_cluster(distance,electricity,lpg,food='vegetarian',waste=0):
-    model,scaler = _load()
-    print("Cluster centres:", scaler.inverse_transform(model.cluster_centers_))
-    row = np.array([[float(distance)*4.345,float(electricity),float(lpg),FOOD_INDEX.get(food,2.0),float(waste)]])
-    return int(model.predict(scaler.transform(row))[0])
+def predict_cluster(distance, electricity, lpg,
+                    food="vegetarian", waste=0):
+    """Predict a user's lifestyle cluster."""
+
+    values = [
+        float(distance),
+        float(electricity),
+        float(lpg),
+        float(waste)
+    ]
+
+    if not all(np.isfinite(value) and value >= 0 for value in values):
+        raise ValueError("Activity values must be valid non-negative numbers.")
+
+    food = str(food).strip().lower()
+
+    if food not in FOOD_INDEX:
+        raise ValueError("Invalid food category.")
+
+    # Convert weekly travel into monthly travel.
+    monthly_travel = float(distance) * 4.345
+
+    input_data = np.array([[
+        monthly_travel,
+        float(electricity),
+        float(lpg),
+        FOOD_INDEX[food],
+        float(waste)
+    ]])
+
+    model, scaler = load_model()
+
+    scaled_input = scaler.transform(input_data)
+
+    cluster = model.predict(scaled_input)[0]
+
+    return int(cluster)
+
 
 def cluster_label(cluster):
-    return {
-        0: 'Moderate activity profile',
-        1: 'Higher activity profile',
-        2: 'Lower activity profile'
-    }.get(int(cluster), 'Activity profile')
+    """Give a descriptive label based on cluster-centre ranking."""
+
+    model, _ = load_model()
+
+    cluster = int(cluster)
+
+    if cluster < 0 or cluster >= len(model.cluster_centers_):
+        return "Activity profile"
+
+    # Cluster IDs are arbitrary, so rank their centres dynamically.
+    centre_scores = model.cluster_centers_.sum(axis=1)
+
+    ordered_clusters = np.argsort(centre_scores)
+
+    labels = [
+        "Lower activity profile",
+        "Moderate activity profile",
+        "Higher activity profile"
+    ]
+
+    rank = int(np.where(ordered_clusters == cluster)[0][0])
+
+    return labels[rank]
