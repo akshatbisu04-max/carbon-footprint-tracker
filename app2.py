@@ -1,3 +1,9 @@
+import numpy as np
+
+from deep_learning import (
+    forecast_lstm,
+    detect_anomalies
+)
 from datetime import date
 from pathlib import Path
 import textwrap
@@ -1025,14 +1031,14 @@ with st.sidebar:
     st.caption("Sustainability Control Center")
     st.divider()
 
-    pages = [
-        "🏠 Overview",
-        "📊 Analytics",
-        "🤖 AI Insights",
-        "📅 Monthly History",
-        "⚙️ Settings",
-    ]
-
+   pages = [
+    "🏠 Overview",
+    "📊 Analytics",
+    "🤖 AI Insights",
+    "📅 Monthly History",
+    "🧠 Deep Learning",
+    "⚙️ Settings",
+]
     st.markdown("**Navigate Dashboard**")
     for p in pages:
         is_active = st.session_state.nav_page == p
@@ -1897,3 +1903,219 @@ components.html(
     """,
     height=1,
 )
+
+# ==========================================
+# PAGE: DEEP LEARNING
+# ==========================================
+
+elif page == "🧠 Deep Learning":
+
+    st.header("🧠 Deep Learning Intelligence Center")
+
+    st.write(
+        "Use LSTM for future carbon emission forecasting "
+        "and Autoencoder for unusual monthly activity detection."
+    )
+
+    history = load_history()
+
+    if history.empty:
+
+        st.warning(
+            "No monthly records available. "
+            "Save records in Overview first."
+        )
+
+    else:
+
+        st.divider()
+# ==================================
+# LSTM FORECASTING
+# ==================================
+
+        st.subheader("📈 LSTM Carbon Emission Forecast")
+
+        st.write(
+            "LSTM learns patterns from previous monthly "
+            "carbon emissions and predicts the next month."
+        )
+
+        st.caption(
+            "Minimum 24 consecutive monthly records required; "
+            "36-60 months are recommended."
+        )
+
+        if len(history) >= 24:
+
+            if st.button(
+                "Train LSTM & Predict Next Month",
+                key="train_lstm_button"
+            ):
+
+                try:
+
+                    with st.spinner("Training LSTM model..."):
+
+                        result = forecast_lstm(history)
+
+                    st.session_state["lstm_result"] = {
+                        "prediction": result["prediction"],
+                        "mae": result["mae"],
+                        "chart_data": result["chart_data"]
+                    }
+
+                    st.success("LSTM training completed!")
+
+                except Exception as error:
+
+                    st.error(f"LSTM Error: {error}")
+
+            lstm_result = st.session_state.get(
+                "lstm_result"
+            )
+
+            if lstm_result is not None:
+
+                col1, col2 = st.columns(2)
+
+                col1.metric(
+                    "Predicted Next Month Emissions",
+                    f"{lstm_result['prediction']:.2f} kg CO2e"
+                )
+
+                col2.metric(
+                    "LSTM Test MAE",
+                    f"{lstm_result['mae']:.2f} kg CO2e"
+                )
+
+                forecast_fig = px.line(
+                    lstm_result["chart_data"],
+                    x="Month",
+                    y="Emissions",
+                    color="Type",
+                    markers=True,
+                    title="Historical vs LSTM Forecast"
+                )
+
+                apply_chart_theme(forecast_fig)
+
+                st.plotly_chart(
+                    forecast_fig,
+                    use_container_width=True
+                )
+
+        else:
+
+            st.info(
+                f"Currently available records: {len(history)}. "
+                "Save more monthly records to train LSTM."
+            )
+
+# ==================================
+# AUTOENCODER ANOMALY DETECTION
+# ==================================
+
+        st.divider()
+
+        st.subheader("🚨 Autoencoder Anomaly Detection")
+
+        st.write(
+            "The Autoencoder learns normal monthly activity "
+            "patterns and flags unusual records."
+        )
+
+        st.caption(
+            "At least 30 records required; "
+            "100+ records are recommended."
+        )
+
+        if len(history) >= 30:
+
+            if st.button(
+                "Run Anomaly Detection",
+                key="run_anomaly_button"
+            ):
+
+                try:
+
+                    with st.spinner(
+                        "Training Autoencoder and checking records..."
+                    ):
+
+                        anomaly_result = detect_anomalies(history)
+
+                    st.session_state["anomaly_result"] = {
+                        "results": anomaly_result["results"],
+                        "threshold": anomaly_result["threshold"],
+                        "anomaly_count": anomaly_result["anomaly_count"]
+                    }
+
+                    st.success(
+                        "Anomaly detection completed!"
+                    )
+
+                except Exception as error:
+
+                    st.error(
+                        f"Anomaly Detection Error: {error}"
+                    )
+
+            anomaly_result = st.session_state.get(
+                "anomaly_result"
+            )
+
+            if anomaly_result is not None:
+
+                result_df = anomaly_result["results"]
+
+                col1, col2 = st.columns(2)
+
+                col1.metric(
+                    "Potential Anomalies",
+                    anomaly_result["anomaly_count"]
+                )
+
+                col2.metric(
+                    "Detection Threshold",
+                    f"{anomaly_result['threshold']:.5f}"
+                )
+
+                st.subheader("Monthly Anomaly Results")
+
+                st.dataframe(
+                    result_df,
+                    use_container_width=True,
+                    hide_index=True
+                )
+
+                unusual_records = result_df[
+                    result_df["Status"] == "Potential Anomaly"
+                ]
+
+                if not unusual_records.empty:
+
+                    st.warning(
+                        "Some monthly records have unusual "
+                        "activity patterns. Please review them."
+                    )
+
+                    st.dataframe(
+                        unusual_records,
+                        use_container_width=True,
+                        hide_index=True
+                    )
+
+                else:
+
+                    st.success(
+                        "No potential anomalies detected "
+                        "in the available records."
+                    )
+
+        else:
+
+            st.info(
+                f"Currently available records: {len(history)}. "
+                "Save more monthly records to run Autoencoder."
+            )
+
