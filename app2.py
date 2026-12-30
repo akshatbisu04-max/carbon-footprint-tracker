@@ -7,21 +7,26 @@ import pandas as pd
 import plotly.express as px
 from sklearn.linear_model import LinearRegression
 import streamlit as st
-from database import (
-    init_database,
-    save_monthly_record as database_save_monthly_record,
-    load_history as database_load_history,
-    get_month_record,
-    delete_month_record
-)
+import streamlit.components.v1 as components
 
 from auth import (
     init_auth_database,
+    login_user,
     register_user,
-    login_user
+)
+from database import (
+    delete_month_record,
+    get_month_record,
+    init_database,
+    load_history as database_load_history,
+    save_monthly_record as database_save_monthly_record,
 )
 
-import streamlit.components.v1 as components
+st.set_page_config(
+    page_title="Carbon Footprint Tracker",
+    page_icon="🌱",
+    layout="wide",
+)
 
 # Paths
 BASE_DIR = Path(__file__).parent
@@ -33,9 +38,9 @@ HISTORY_PATH = DATA_DIR / "monthly_history.csv"
 # Food & fuel conversion assumptions
 MILK_KG_PER_LITRE = 1.03
 PRIVATE_FUEL_FACTORS = {
-    "Petrol": 2.31,    # kg CO2 per litre
-    "Diesel": 2.68,    # kg CO2 per litre
-    "CNG": 2.75,       # kg CO2 per kg
+    "Petrol": 2.31,  # kg CO2 per litre
+    "Diesel": 2.68,  # kg CO2 per litre
+    "CNG": 2.75,  # kg CO2 per kg
 }
 PRIVATE_GRID_FACTOR = 0.716  # Illustrative kg CO2e/kWh
 
@@ -48,7 +53,6 @@ if "current_user" not in st.session_state:
 
 # Login / Signup screen
 if st.session_state.current_user is None:
-
     st.title("🌱 Carbon Footprint Tracker")
     st.subheader("Welcome! Login or create your account.")
 
@@ -56,21 +60,13 @@ if st.session_state.current_user is None:
 
     with login_tab:
         st.subheader("Login to your account")
+        with st.form("login_form"):
+            login_email = st.text_input("Email", key="login_email")
+            login_password = st.text_input("Password", type="password", key="login_password")
+            submitted = st.form_submit_button("Login")
 
-        login_email = st.text_input(
-            "Email",
-            key="login_email"
-        )
-
-        login_password = st.text_input(
-            "Password",
-            type="password",
-            key="login_password"
-        )
-
-        if st.button("Login", key="login_button"):
+        if submitted:
             user = login_user(login_email, login_password)
-
             if user:
                 st.session_state.current_user = user
                 st.success("Login successful!")
@@ -80,30 +76,22 @@ if st.session_state.current_user is None:
 
     with signup_tab:
         st.subheader("Create a new account")
+        with st.form("signup_form"):
+            signup_username = st.text_input("Full Name", key="signup_username")
+            signup_email = st.text_input("Email", key="signup_email")
+            signup_password = st.text_input(
+                "Password (minimum 8 characters)",
+                type="password",
+                key="signup_password",
+            )
+            submitted = st.form_submit_button("Create Account")
 
-        signup_username = st.text_input(
-            "Full Name",
-            key="signup_username"
-        )
-
-        signup_email = st.text_input(
-            "Email",
-            key="signup_email"
-        )
-
-        signup_password = st.text_input(
-            "Password (minimum 8 characters)",
-            type="password",
-            key="signup_password"
-        )
-
-        if st.button("Create Account", key="signup_button"):
+        if submitted:
             success, message = register_user(
                 signup_username,
                 signup_email,
-                signup_password
+                signup_password,
             )
-
             if success:
                 st.success(message + " Please login.")
             else:
@@ -116,16 +104,14 @@ user_id = st.session_state.current_user["id"]
 init_database(user_id)
 
 # Show logged-in user in sidebar
-st.sidebar.success(
-    f"Welcome, {st.session_state.current_user['username']}!"
-)
+st.sidebar.success(f"Welcome, {st.session_state.current_user['username']}!")
 
 if st.sidebar.button("Logout"):
+    for k in list(st.session_state.keys()):
+        if k not in {"dark_mode"}:
+            del st.session_state[k]
     st.session_state.current_user = None
     st.rerun()
-
-# Existing dashboard code continues below this line
-
 
 
 # ==========================================
@@ -428,7 +414,6 @@ DEFAULT_STATE = {
     "beef_kg": 0.0,
 }
 
-
 if "nav_page" not in st.session_state:
     st.session_state.nav_page = "🏠 Overview"
 
@@ -484,8 +469,9 @@ def load_optional_ml_model():
 
 
 def load_history():
-    user_id = st.session_state.current_user["id"]
-    return database_load_history(user_id)
+    current_user_id = st.session_state.current_user["id"]
+    return database_load_history(current_user_id)
+
 
 def apply_chart_theme(fig):
     template = "plotly_dark" if st.session_state.get("dark_mode", False) else "plotly_white"
@@ -822,13 +808,14 @@ def render_csv_table(df: pd.DataFrame, key: str = "csv_table"):
         """,
         height=0,
     )
+
+
 def save_monthly_record(record):
-    user_id = st.session_state.current_user["id"]
-    database_save_monthly_record(user_id, record)
+    current_user_id = st.session_state.current_user["id"]
+    database_save_monthly_record(current_user_id, record)
+
 
 factor_table = load_factors()
-factor_records = factor_table.set_index("activity").to_dict(orient="index")
-
 factor_records = factor_table.set_index("activity").to_dict(orient="index")
 ml_model = load_optional_ml_model()
 
@@ -1566,45 +1553,39 @@ elif page == "🤖 AI Insights":
 elif page == "📅 Monthly History":
     st.header("📅 Monthly History and Trend Analysis")
     history = load_history()
-    # Database Statistics
-    st.subheader("🗄️ Database Management")
-    
-    if not history.empty:
-    
-        col1, col2, col3 = st.columns(3)
-    
-        col1.metric(
-            "Total Records",
-            len(history)
-        )
-    
-        col2.metric(
-            "Total Carbon Emissions",
-            f"{history['total_kg_co2e'].sum():,.2f} kg"
-        )
-    
-        col3.metric(
-            "Average Monthly Emissions",
-            f"{history['total_kg_co2e'].mean():,.2f} kg"
-        )
-    
-        st.divider()
-    
-        st.subheader("🔍 Search Monthly Record")
-    
-        available_months = sorted(
-            history["report_month"].dropna().unique().tolist()
-        )
-    
-        selected_month = st.selectbox(
-            "Select month to retrieve data",
-            available_months
-        )
-    
-        if st.button("Retrieve Database Record"):
-            user_id = st.session_state.current_user["id"]
-            record = get_month_record(user_id, selected_month)
 
+    st.subheader("🗄️ Database Management")
+
+    if history.empty:
+        st.info(
+            "Database is currently empty. Save a record in Overview to view history and trends."
+        )
+    else:
+        col1, col2, col3 = st.columns(3)
+        col1.metric("Total Records", len(history))
+        col2.metric("Total Carbon Emissions", f"{history['total_kg_co2e'].sum():,.2f} kg")
+        col3.metric("Average Monthly Emissions", f"{history['total_kg_co2e'].mean():,.2f} kg")
+
+        st.divider()
+        st.subheader("🔍 Search or Manage Monthly Record")
+
+        available_months = sorted(history["report_month"].dropna().unique().tolist())
+        selected_month = st.selectbox("Select month", available_months)
+
+        act_col1, act_col2 = st.columns([1, 1])
+        with act_col1:
+            retrieve_clicked = st.button("Retrieve Database Record")
+        with act_col2:
+            confirm_delete = st.checkbox("Confirm deletion of selected month")
+            delete_clicked = st.button("Delete Record", disabled=not confirm_delete)
+
+        if delete_clicked:
+            delete_month_record(user_id, selected_month)
+            st.success(f"Deleted record for {selected_month}.")
+            st.rerun()
+
+        if retrieve_clicked:
+            record = get_month_record(user_id, selected_month)
             if record:
                 st.success(f"Record retrieved for **{record.get('report_month', selected_month)}**")
 
@@ -1645,71 +1626,65 @@ elif page == "📅 Monthly History":
             else:
                 st.warning("No record found.")
 
-    
-    else:
-        st.info("Database is currently empty.")
-    
-        if history.empty:
-            st.info("No saved records yet. Enter data and click 'Save or update this month' in Overview.")
-        else:
-            display_columns = [
-                "report_month",
-                "electricity_kg_co2",
-                "transport_kg_co2e",
-                "food_kg_co2e",
-                "total_kg_co2e",
-                "highest_category",
-            ]
-            available_columns = [c for c in display_columns if c in history.columns]
-    
-            st.subheader("Saved Monthly Records")
-            render_csv_table(history[available_columns])
-    
-            if "total_kg_co2e" in history.columns:
-                history_sorted = history.copy()
-                history_sorted["report_month_dt"] = pd.to_datetime(
-                    history_sorted["report_month"],
-                    format="%Y-%m",
-                    errors="coerce",
-                )
-                history_sorted = history_sorted.sort_values("report_month_dt").reset_index(drop=True)
-    
-                st.subheader("Monthly Carbon Emission Trend")
-                fig = px.line(
-                    history_sorted,
-                    x="report_month_dt",
-                    y="total_kg_co2e",
-                    markers=True,
-                    title="Monthly CO₂ Emission Trend",
-                )
-                fig.update_layout(
-                    xaxis_title="Reporting Month",
-                    yaxis_title="Total Emissions (kg CO₂e)",
-                )
-                apply_chart_theme(fig)
-                st.plotly_chart(fig, use_container_width=True)
-    
-                st.subheader("Category-wise Monthly Comparison")
-                trend_df = history_sorted.melt(
-                    id_vars=["report_month_dt"],
-                    value_vars=[
-                        "electricity_kg_co2",
-                        "transport_kg_co2e",
-                        "food_kg_co2e",
-                    ],
-                    var_name="Category",
-                    value_name="Emissions",
-                )
-                fig = px.bar(
-                    trend_df,
-                    x="report_month_dt",
-                    y="Emissions",
-                    color="Category",
-                    barmode="group",
-                    title="Monthly Category Comparison",
-                )
-                apply_chart_theme(fig)
-                st.plotly_chart(fig, use_container_width=True)
+        st.divider()
+        display_columns = [
+            "report_month",
+            "electricity_kg_co2",
+            "transport_kg_co2e",
+            "food_kg_co2e",
+            "total_kg_co2e",
+            "highest_category",
+        ]
+        available_columns = [c for c in display_columns if c in history.columns]
+
+        st.subheader("Saved Monthly Records")
+        render_csv_table(history[available_columns], key="monthly_history_table")
+
+        if "total_kg_co2e" in history.columns:
+            history_sorted = history.copy()
+            history_sorted["report_month_dt"] = pd.to_datetime(
+                history_sorted["report_month"],
+                format="%Y-%m",
+                errors="coerce",
+            )
+            history_sorted = history_sorted.sort_values("report_month_dt").reset_index(drop=True)
+
+            st.subheader("Monthly Carbon Emission Trend")
+            fig = px.line(
+                history_sorted,
+                x="report_month_dt",
+                y="total_kg_co2e",
+                markers=True,
+                title="Monthly CO₂ Emission Trend",
+            )
+            fig.update_layout(
+                xaxis_title="Reporting Month",
+                yaxis_title="Total Emissions (kg CO₂e)",
+            )
+            apply_chart_theme(fig)
+            st.plotly_chart(fig, use_container_width=True)
+
+            st.subheader("Category-wise Monthly Comparison")
+            trend_df = history_sorted.melt(
+                id_vars=["report_month_dt"],
+                value_vars=[
+                    "electricity_kg_co2",
+                    "transport_kg_co2e",
+                    "food_kg_co2e",
+                ],
+                var_name="Category",
+                value_name="Emissions",
+            )
+            fig = px.bar(
+                trend_df,
+                x="report_month_dt",
+                y="Emissions",
+                color="Category",
+                barmode="group",
+                title="Monthly Category Comparison",
+            )
+            apply_chart_theme(fig)
+            st.plotly_chart(fig, use_container_width=True)
 
 
 # ==========================================
@@ -1731,7 +1706,7 @@ elif page == "⚙️ Settings":
             "source_url",
         ]
     ]
-    render_csv_table(display_factors)
+    render_csv_table(display_factors, key="emission_factors_table")
     st.caption("Emission estimates depend on the accuracy, geography and year of the selected factors.")
 
     st.divider()
