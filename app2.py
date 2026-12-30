@@ -34,6 +34,10 @@ DATA_DIR = BASE_DIR / "data"
 FACTORS_PATH = DATA_DIR / "emission_factors.csv"
 MODEL_PATH = BASE_DIR / "emissions_model.pkl"
 HISTORY_PATH = DATA_DIR / "monthly_history.csv"
+# Deep Learning Model Paths
+DL_MODEL_PATH = BASE_DIR / "vehicle_emissions_dl.keras"
+
+DL_PREPROCESSOR_PATH = BASE_DIR / "dl_preprocessor.pkl"
 
 # Food & fuel conversion assumptions
 MILK_KG_PER_LITRE = 1.03
@@ -466,6 +470,37 @@ def load_optional_ml_model():
     if MODEL_PATH.exists():
         return joblib.load(MODEL_PATH)
     return None
+    
+@st.cache_resource
+def load_optional_dl_model():
+
+    if not DL_MODEL_PATH.exists():
+        return None, None
+
+    if not DL_PREPROCESSOR_PATH.exists():
+        return None, None
+
+    try:
+        import tensorflow as tf
+
+        dl_model = tf.keras.models.load_model(
+            DL_MODEL_PATH
+        )
+
+        dl_preprocessor = joblib.load(
+            DL_PREPROCESSOR_PATH
+        )
+
+        return dl_model, dl_preprocessor
+
+    except Exception as error:
+
+        st.warning(
+            f"Deep Learning model loading failed: {error}"
+        )
+
+        return None, None
+
 
 
 def load_history():
@@ -816,9 +851,14 @@ def save_monthly_record(record):
 
 
 factor_table = load_factors()
-factor_records = factor_table.set_index("activity").to_dict(orient="index")
+
+factor_records = factor_table.set_index(
+    "activity"
+).to_dict(orient="index")
+
 ml_model = load_optional_ml_model()
 
+dl_model, dl_preprocessor = load_optional_dl_model()
 required_factors = {
     "grid_electricity",
     "intracity_bus",
