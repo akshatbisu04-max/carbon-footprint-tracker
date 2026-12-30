@@ -411,6 +411,7 @@ DEFAULT_STATE = {
     "private_km": 0.0,
     "private_efficiency": 15.0,
     "use_ml_for_private": False,
+    "use_dl_for_private": False,
     "rice_kg": 0.0,
     "milk_litres": 0.0,
     "peas_kg": 0.0,
@@ -901,21 +902,72 @@ def compute_emissions():
         (s.travel_km * factor_value(travel_factor_id)) if show_public else 0.0
     )
 
-    private_transport_emissions = 0.0
-    if show_private and s.private_km > 0:
-        if s.use_ml_for_private and ml_model is not None:
-            features = pd.DataFrame(
-                [
-                    {
-                        "category": s.private_vehicle_type,
-                        "energy_source": s.private_energy_source,
-                        "fuel_type": s.private_fuel_type,
-                        "distance_km": s.private_km,
-                        "efficiency": s.private_efficiency,
-                    }
-                ]
-            )
-            private_transport_emissions = float(max(0.0, ml_model.predict(features)[0]))
+   
+private_transport_emissions = 0.0
+
+if show_private and s.private_km > 0:
+
+    features = pd.DataFrame([
+        {
+            "category": s.private_vehicle_type,
+            "energy_source": s.private_energy_source,
+            "fuel_type": s.private_fuel_type,
+            "distance_km": s.private_km,
+            "efficiency": s.private_efficiency,
+        }
+    ])
+
+    # Deep Learning Prediction
+    if s.use_dl_for_private and dl_model is not None:
+
+        transformed = dl_preprocessor.transform(
+            features
+        )
+
+        transformed = np.asarray(
+            transformed,
+            dtype=np.float32
+        )
+
+        prediction = dl_model.predict(
+            transformed,
+            verbose=0
+        )[0][0]
+
+        private_transport_emissions = max(
+            0.0,
+            float(prediction)
+        )
+
+    # Existing Machine Learning Prediction
+    elif s.use_ml_for_private and ml_model is not None:
+
+        prediction = ml_model.predict(features)[0]
+
+        private_transport_emissions = max(
+            0.0,
+            float(prediction)
+        )
+
+    # Existing formula calculation
+    elif s.private_energy_source == "Fossil Fuel":
+
+        fuel_consumed = (
+            s.private_km / s.private_efficiency
+        )
+
+        private_transport_emissions = (
+            fuel_consumed *
+            PRIVATE_FUEL_FACTORS[s.private_fuel_type]
+        )
+
+    else:
+
+        private_transport_emissions = (
+            s.private_km *
+            s.private_efficiency / 100.0
+        ) * PRIVATE_GRID_FACTOR
+
         elif s.private_energy_source == "Fossil Fuel":
             fuel_consumed = s.private_km / s.private_efficiency
             private_transport_emissions = (
@@ -1173,11 +1225,41 @@ if page == "🏠 Overview":
                     step=0.5,
                 )
 
-            if ml_model is not None and st.session_state.private_vehicle_type in {
-                "Scooter",
-                "Bike",
-                "Car",
-            }:
+           
+st.subheader("AI Prediction Engine")
+
+prediction_options = ["Formula"]
+
+if ml_model is not None:
+    prediction_options.append("Machine Learning")
+
+if dl_model is not None:
+    prediction_options.append("Deep Learning")
+
+selected_method = st.radio(
+    "Select prediction method",
+    prediction_options,
+    horizontal=True,
+    key="private_prediction_method"
+)
+
+st.session_state.use_ml_for_private = (
+    selected_method == "Machine Learning"
+)
+
+st.session_state.use_dl_for_private = (
+    selected_method == "Deep Learning"
+)
+
+if selected_method == "Deep Learning":
+    st.success("ANN Deep Learning model is active.")
+
+elif selected_method == "Machine Learning":
+    st.info("Existing ML model is active.")
+
+else:
+    st.info("Emission factor formula is active.")
+
                 st.session_state.use_ml_for_private = st.checkbox(
                     "Use experimental ML model (emissions_model.pkl) for private estimate",
                     value=bool(st.session_state.use_ml_for_private),
