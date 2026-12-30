@@ -1,0 +1,9 @@
+distance,electricity,lpg,waste,total_emissions,transport_bike,transport_bus,transport_car,transport_train,food_non_vegetarian,food_vegan,food_vegetarian
+25,150,5,3,144.87,0,0,1,0,0,0,1
+40,100,3,2,94.52,0,1,0,0,0,1,0
+15,120,4,4,104.23,1,0,0,0,1,0,0
+35,200,6,5,200.0,0,0,1,0,1,0,0
+50,90,3,2,85.0,0,0,0,1,0,0,1
+20,110,4,3,110.0,0,1,0,0,0,1,0
+30,180,5,4,160.0,1,0,0,0,0,0,1
+45,250,7,6,250.0,0,0,1,0,1,0,0

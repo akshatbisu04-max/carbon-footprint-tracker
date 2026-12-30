@@ -1,0 +1,9 @@
+transport,distance,electricity,lpg,food,waste,total_emissions
+car,25,150,5,vegetarian,3,144.87
+bus,40,100,3,vegan,2,94.52
+bike,15,120,4,non_vegetarian,4,104.23
+car,35,200,6,non_vegetarian,5,200.00
+train,50,90,3,vegetarian,2,85.00
+bus,20,110,4,vegan,3,110.00
+bike,30,180,5,vegetarian,4,160.00
+car,45,250,7,non_vegetarian,6,250.00
