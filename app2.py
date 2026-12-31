@@ -909,77 +909,65 @@ def compute_emissions():
     )
 
    
-private_transport_emissions = 0.0
+    private_transport_emissions = 0.0
 
-if show_private and s.private_km > 0:
+    if show_private and s.private_km > 0:
 
-    features = pd.DataFrame([
-        {
-            "category": s.private_vehicle_type,
-            "energy_source": s.private_energy_source,
-            "fuel_type": s.private_fuel_type,
-            "distance_km": s.private_km,
-            "efficiency": s.private_efficiency,
-        }
-    ])
+        features = pd.DataFrame([
+            {
+                "category": s.private_vehicle_type,
+                "energy_source": s.private_energy_source,
+                "fuel_type": s.private_fuel_type,
+                "distance_km": s.private_km,
+                "efficiency": s.private_efficiency,
+            }
+        ])
 
-    # Deep Learning Prediction
-    if s.use_dl_for_private and dl_model is not None:
+        # Deep Learning Prediction
+        if s.use_dl_for_private and dl_model is not None:
 
-        transformed = dl_preprocessor.transform(
-            features
-        )
+            transformed = dl_preprocessor.transform(
+                features
+            )
 
-        transformed = np.asarray(
-            transformed,
-            dtype=np.float32
-        )
+            transformed = np.asarray(
+                transformed,
+                dtype=np.float32
+            )
 
-        prediction = dl_model.predict(
-            transformed,
-            verbose=0
-        )[0][0]
+            prediction = dl_model.predict(
+                transformed,
+                verbose=0
+            )[0][0]
 
-        private_transport_emissions = max(
-            0.0,
-            float(prediction)
-        )
+            private_transport_emissions = max(
+                0.0,
+                float(prediction)
+            )
 
-    # Existing Machine Learning Prediction
-    elif s.use_ml_for_private and ml_model is not None:
+        # Existing Machine Learning Prediction
+        elif s.use_ml_for_private and ml_model is not None:
 
-        prediction = ml_model.predict(features)[0]
+            prediction = ml_model.predict(features)[0]
 
-        private_transport_emissions = max(
-            0.0,
-            float(prediction)
-        )
+            private_transport_emissions = max(
+                0.0,
+                float(prediction)
+            )
 
-    # Existing formula calculation
-    elif s.private_energy_source == "Fossil Fuel":
-
-        fuel_consumed = (
-            s.private_km / s.private_efficiency
-        )
-
-        private_transport_emissions = (
-            fuel_consumed *
-            PRIVATE_FUEL_FACTORS[s.private_fuel_type]
-        )
-
-    else:
-
-        private_transport_emissions = (
-            s.private_km *
-            s.private_efficiency / 100.0
-        ) * PRIVATE_GRID_FACTOR
-
+        # Existing formula calculation
         elif s.private_energy_source == "Fossil Fuel":
-            fuel_consumed = s.private_km / s.private_efficiency
+
+            fuel_consumed = (
+                s.private_km / s.private_efficiency
+            )
+
             private_transport_emissions = (
                 fuel_consumed * PRIVATE_FUEL_FACTORS[s.private_fuel_type]
             )
+
         else:
+
             private_transport_emissions = (
                 s.private_km * s.private_efficiency / 100.0
             ) * PRIVATE_GRID_FACTOR
@@ -1031,14 +1019,14 @@ with st.sidebar:
     st.caption("Sustainability Control Center")
     st.divider()
 
-   pages = [
-    "🏠 Overview",
-    "📊 Analytics",
-    "🤖 AI Insights",
-    "📅 Monthly History",
-    "🧠 Deep Learning",
-    "⚙️ Settings",
-]
+    pages = [
+        "🏠 Overview",
+        "📊 Analytics",
+        "🤖 AI Insights",
+        "📅 Monthly History",
+        "🧠 Deep Learning",
+        "⚙️ Settings",
+    ]
     st.markdown("**Navigate Dashboard**")
     for p in pages:
         is_active = st.session_state.nav_page == p
@@ -1230,165 +1218,164 @@ if page == "🏠 Overview":
                     value=float(st.session_state.private_efficiency),
                     step=0.5,
                 )
+    st.subheader("AI Prediction Engine")
 
-           
-st.subheader("AI Prediction Engine")
+    prediction_options = ["Formula"]
 
-prediction_options = ["Formula"]
+    if ml_model is not None:
+        prediction_options.append("Machine Learning")
 
-if ml_model is not None:
-    prediction_options.append("Machine Learning")
+    if dl_model is not None:
+        prediction_options.append("Deep Learning")
 
-if dl_model is not None:
-    prediction_options.append("Deep Learning")
-
-selected_method = st.radio(
-    "Select prediction method",
-    prediction_options,
-    horizontal=True,
-    key="private_prediction_method"
-)
-
-st.session_state.use_ml_for_private = (
-    selected_method == "Machine Learning"
-)
-
-st.session_state.use_dl_for_private = (
-    selected_method == "Deep Learning"
-)
-
-if selected_method == "Deep Learning":
-    st.success("ANN Deep Learning model is active.")
-
-elif selected_method == "Machine Learning":
-    st.info("Existing ML model is active.")
-
-else:
-    st.info("Emission factor formula is active.")
-
-                st.session_state.use_ml_for_private = st.checkbox(
-                    "Use experimental ML model (emissions_model.pkl) for private estimate",
-                    value=bool(st.session_state.use_ml_for_private),
-                )
-
-    st.subheader("Selected food consumption")
-    st.caption(
-        "Enter approximate monthly quantities. Food factors are global averages "
-        "and may not represent Indian production."
+    selected_method = st.radio(
+        "Select prediction method",
+        prediction_options,
+        horizontal=True,
+        key="private_prediction_method"
     )
 
-    food_col1, food_col2, food_col3, food_col4, food_col5 = st.columns(5)
-    with food_col1:
-        st.session_state.rice_kg = st.number_input(
-            "Rice (kg/month)",
-            min_value=0.0,
-            value=float(st.session_state.rice_kg),
-            step=0.5,
-        )
-    with food_col2:
-        st.session_state.milk_litres = st.number_input(
-            "Milk (litres/month)",
-            min_value=0.0,
-            value=float(st.session_state.milk_litres),
-            step=1.0,
-        )
-    with food_col3:
-        st.session_state.peas_kg = st.number_input(
-            "Peas (kg/month)",
-            min_value=0.0,
-            value=float(st.session_state.peas_kg),
-            step=0.25,
-        )
-    with food_col4:
-        st.session_state.poultry_kg = st.number_input(
-            "Poultry meat (kg/month)",
-            min_value=0.0,
-            value=float(st.session_state.poultry_kg),
-            step=0.25,
-        )
-    with food_col5:
-        st.session_state.beef_kg = st.number_input(
-            "Beef (kg/month)",
-            min_value=0.0,
-            value=float(st.session_state.beef_kg),
-            step=0.25,
+    st.session_state.use_ml_for_private = (
+        selected_method == "Machine Learning"
+    )
+
+    st.session_state.use_dl_for_private = (
+        selected_method == "Deep Learning"
+    )
+
+    if selected_method == "Deep Learning":
+        st.success("ANN Deep Learning model is active.")
+
+    elif selected_method == "Machine Learning":
+        st.info("Existing ML model is active.")
+
+    else:
+        st.info("Emission factor formula is active.")
+
+        st.session_state.use_ml_for_private = st.checkbox(
+            "Use experimental ML model (emissions_model.pkl) for private estimate",
+            value=bool(st.session_state.use_ml_for_private),
         )
 
-    res = compute_emissions()
-    total_emissions = res["total_emissions"]
-    budget_difference = monthly_budget - total_emissions
-    budget_percentage = (total_emissions / monthly_budget) * 100
-
-    st.divider()
-    st.header("📊 Your Carbon Overview")
-
-    metric1, metric2, metric3, metric4 = st.columns(4)
-    metric1.metric("🌍 Total Emissions", f"{total_emissions:,.2f}", "kg CO2e")
-    metric2.metric("⚡ Electricity", f"{res['electricity_emissions']:,.2f}", "kg CO2e")
-    metric3.metric("🚗 Transport", f"{res['transport_emissions']:,.2f}", "kg CO2e")
-    metric4.metric("🍃 Food", f"{res['food_emissions']:,.2f}", "kg CO2e")
-
-    st.divider()
-    st.subheader("🎯 Carbon Budget Status")
-
-    col1, col2 = st.columns(2)
-    with col1:
-        st.metric("Monthly Carbon Target", f"{monthly_budget:.2f} kg")
-        st.metric("Budget Utilization", f"{budget_percentage:.1f}%")
-    with col2:
-        st.metric(
-            "Remaining Budget",
-            f"{budget_difference:.2f} kg",
-            delta=f"{budget_difference:.2f} kg",
-        )
-        if total_emissions <= monthly_budget:
-            st.success("You are within your carbon budget 🌱")
-        else:
-            st.warning("Carbon budget exceeded ⚠️")
-
-    st.progress(min(budget_percentage / 100, 1.0))
-
-    st.divider()
-    current_record = {
-        "report_month": report_month,
-        "transport_scope": st.session_state.transport_scope,
-        "electricity_kwh": st.session_state.electricity_kwh,
-        "electricity_kg_co2": res["electricity_emissions"],
-        "public_travel_mode": st.session_state.travel_mode if res["show_public"] else None,
-        "public_travel_km": st.session_state.travel_km if res["show_public"] else 0.0,
-        "public_transport_kg_co2": res["public_transport_emissions"],
-        "private_vehicle_name": (
-            st.session_state.private_vehicle_name if res["show_private"] else None
-        ),
-        "private_vehicle_type": (
-            st.session_state.private_vehicle_type if res["show_private"] else None
-        ),
-        "private_fuel_type": (
-            st.session_state.private_fuel_type if res["show_private"] else None
-        ),
-        "private_km": st.session_state.private_km if res["show_private"] else 0.0,
-        "private_transport_kg_co2e": res["private_transport_emissions"],
-        "transport_kg_co2e": res["transport_emissions"],
-        "food_kg_co2e": res["food_emissions"],
-        "total_kg_co2e": total_emissions,
-        "highest_category": res["highest_category"],
-    }
-
-    btn_col1, btn_col2 = st.columns([1, 3])
-    with btn_col1:
-        if st.button("Save or update this month", type="primary"):
-            save_monthly_record(current_record)
-            st.success(f"Monthly record saved for {report_month}.")
-    with btn_col2:
-        current_csv = pd.DataFrame([current_record]).to_csv(index=False).encode("utf-8")
-        st.download_button(
-            "Download current month as CSV",
-            data=current_csv,
-            file_name=f"carbon_footprint_{report_month}.csv",
-            mime="text/csv",
+        st.subheader("Selected food consumption")
+        st.caption(
+            "Enter approximate monthly quantities. Food factors are global averages "
+            "and may not represent Indian production."
         )
 
+        food_col1, food_col2, food_col3, food_col4, food_col5 = st.columns(5)
+        with food_col1:
+            st.session_state.rice_kg = st.number_input(
+                "Rice (kg/month)",
+                min_value=0.0,
+                value=float(st.session_state.rice_kg),
+                step=0.5,
+            )
+        with food_col2:
+            st.session_state.milk_litres = st.number_input(
+                "Milk (litres/month)",
+                min_value=0.0,
+                value=float(st.session_state.milk_litres),
+                step=1.0,
+            )
+        with food_col3:
+            st.session_state.peas_kg = st.number_input(
+                "Peas (kg/month)",
+                min_value=0.0,
+                value=float(st.session_state.peas_kg),
+                step=0.25,
+            )
+        with food_col4:
+            st.session_state.poultry_kg = st.number_input(
+                "Poultry meat (kg/month)",
+                min_value=0.0,
+                value=float(st.session_state.poultry_kg),
+                step=0.25,
+            )
+        with food_col5:
+            st.session_state.beef_kg = st.number_input(
+                "Beef (kg/month)",
+                min_value=0.0,
+                value=float(st.session_state.beef_kg),
+                step=0.25,
+            )
 
+        res = compute_emissions()
+        total_emissions = res["total_emissions"]
+        budget_difference = monthly_budget - total_emissions
+        budget_percentage = (total_emissions / monthly_budget) * 100
+
+        st.divider()
+        st.header("📊 Your Carbon Overview")
+
+        metric1, metric2, metric3, metric4 = st.columns(4)
+        metric1.metric("🌍 Total Emissions", f"{total_emissions:,.2f}", "kg CO2e")
+        metric2.metric("⚡ Electricity", f"{res['electricity_emissions']:,.2f}", "kg CO2e")
+        metric3.metric("🚗 Transport", f"{res['transport_emissions']:,.2f}", "kg CO2e")
+        metric4.metric("🍃 Food", f"{res['food_emissions']:,.2f}", "kg CO2e")
+
+        st.divider()
+        st.subheader("🎯 Carbon Budget Status")
+
+        col1, col2 = st.columns(2)
+        with col1:
+            st.metric("Monthly Carbon Target", f"{monthly_budget:.2f} kg")
+            st.metric("Budget Utilization", f"{budget_percentage:.1f}%")
+        with col2:
+            st.metric(
+                "Remaining Budget",
+                f"{budget_difference:.2f} kg",
+                delta=f"{budget_difference:.2f} kg",
+            )
+            if total_emissions <= monthly_budget:
+                st.success("You are within your carbon budget 🌱")
+            else:
+                st.warning("Carbon budget exceeded ⚠️")
+
+        st.progress(min(budget_percentage / 100, 1.0))
+
+        st.divider()
+        current_record = {
+            "report_month": report_month,
+            "transport_scope": st.session_state.transport_scope,
+            "electricity_kwh": st.session_state.electricity_kwh,
+            "electricity_kg_co2": res["electricity_emissions"],
+            "public_travel_mode": st.session_state.travel_mode if res["show_public"] else None,
+            "public_travel_km": st.session_state.travel_km if res["show_public"] else 0.0,
+            "public_transport_kg_co2": res["public_transport_emissions"],
+            "private_vehicle_name": (
+                st.session_state.private_vehicle_name if res["show_private"] else None
+            ),
+            "private_vehicle_type": (
+                st.session_state.private_vehicle_type if res["show_private"] else None
+            ),
+            "private_fuel_type": (
+                st.session_state.private_fuel_type if res["show_private"] else None
+            ),
+            "private_km": st.session_state.private_km if res["show_private"] else 0.0,
+            "private_transport_kg_co2e": res["private_transport_emissions"],
+            "transport_kg_co2e": res["transport_emissions"],
+            "food_kg_co2e": res["food_emissions"],
+            "total_kg_co2e": total_emissions,
+            "highest_category": res["highest_category"],
+        }
+
+        btn_col1, btn_col2 = st.columns([1, 3])
+        with btn_col1:
+            if st.button("Save or update this month", type="primary"):
+                save_monthly_record(current_record)
+                st.success(f"Monthly record saved for {report_month}.")
+        with btn_col2:
+            current_csv = pd.DataFrame([current_record]).to_csv(index=False).encode("utf-8")
+            st.download_button(
+                "Download current month as CSV",
+                data=current_csv,
+                file_name=f"carbon_footprint_{report_month}.csv",
+                mime="text/csv",
+            )
+
+
+        
 # ==========================================
 # PAGE 2: ANALYTICS
 # ==========================================
@@ -1861,49 +1848,6 @@ elif page == "⚙️ Settings":
         st.rerun()
 
 
-components.html(
-    """
-    <script>
-    (function () {
-        let doc;
-        try {
-            doc = window.parent.document;
-        } catch (e) {
-            return;
-        }
-        if (!doc) return;
-
-        if (doc.__autoSelectHandler) {
-            doc.removeEventListener("focusin", doc.__autoSelectHandler, true);
-        }
-
-        doc.__autoSelectHandler = function (event) {
-            const target = event.target;
-            if (!target || target.tagName !== "INPUT") return;
-            if (target.type !== "text" && target.type !== "number") return;
-
-            setTimeout(() => {
-                try {
-                    if (doc.activeElement !== target) return;
-                    if (target.type === "number") {
-                        const prevType = target.type;
-                        target.type = "text";
-                        target.setSelectionRange(0, target.value.length);
-                        target.type = prevType;
-                    } else {
-                        target.select();
-                    }
-                } catch (e) {}
-            }, 30);
-        };
-
-        doc.addEventListener("focusin", doc.__autoSelectHandler, true);
-    })();
-    </script>
-    """,
-    height=1,
-)
-
 # ==========================================
 # PAGE: DEEP LEARNING
 # ==========================================
@@ -2119,3 +2063,45 @@ elif page == "🧠 Deep Learning":
                 "Save more monthly records to run Autoencoder."
             )
 
+components.html(
+    """
+    <script>
+    (function () {
+        let doc;
+        try {
+            doc = window.parent.document;
+        } catch (e) {
+            return;
+        }
+        if (!doc) return;
+
+        if (doc.__autoSelectHandler) {
+            doc.removeEventListener("focusin", doc.__autoSelectHandler, true);
+        }
+
+        doc.__autoSelectHandler = function (event) {
+            const target = event.target;
+            if (!target || target.tagName !== "INPUT") return;
+            if (target.type !== "text" && target.type !== "number") return;
+
+            setTimeout(() => {
+                try {
+                    if (doc.activeElement !== target) return;
+                    if (target.type === "number") {
+                        const prevType = target.type;
+                        target.type = "text";
+                        target.setSelectionRange(0, target.value.length);
+                        target.type = prevType;
+                    } else {
+                        target.select();
+                    }
+                } catch (e) {}
+            }, 30);
+        };
+
+        doc.addEventListener("focusin", doc.__autoSelectHandler, true);
+    })();
+    </script>
+    """,
+    height=1,
+)
