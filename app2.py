@@ -27,7 +27,18 @@ from database import (
     load_history as database_load_history,
     save_monthly_record as database_save_monthly_record,
 )
-
+from io import BytesIO
+from reportlab.lib import colors
+from reportlab.lib.pagesizes import A4
+from reportlab.lib.styles import getSampleStyleSheet
+from reportlab.lib.units import mm
+from reportlab.platypus import (
+    SimpleDocTemplate,
+    Paragraph,
+    Spacer,
+    Table,
+    TableStyle
+)
 st.set_page_config(
     page_title="Carbon Footprint Tracker",
     page_icon="🌱",
@@ -1009,6 +1020,91 @@ def compute_emissions():
         "total_emissions": total_emissions,
         "highest_category": highest_category,
     }
+    def generate_carbon_pdf(username, report_month, res):
+
+    buffer = BytesIO()
+
+    pdf = SimpleDocTemplate(
+        buffer,
+        pagesize=A4,
+        rightMargin=20 * mm,
+        leftMargin=20 * mm,
+        topMargin=20 * mm,
+        bottomMargin=20 * mm
+    )
+
+    styles = getSampleStyleSheet()
+    content = []
+
+    content.append(
+        Paragraph(
+            "AI Carbon Footprint Tracker",
+            styles["Title"]
+        )
+    )
+
+    content.append(Spacer(1, 15))
+
+    content.append(
+        Paragraph(
+            "Monthly Carbon Footprint Report",
+            styles["Heading2"]
+        )
+    )
+
+    content.append(Spacer(1, 10))
+
+    content.append(
+        Paragraph(f"User: {username}", styles["Normal"])
+    )
+
+    content.append(
+        Paragraph(f"Month: {report_month}", styles["Normal"])
+    )
+
+    content.append(Spacer(1, 20))
+
+    categories = res["category_emissions"]
+    total = res["total_emissions"]
+
+    data = [
+        ["Category", "Emissions (kg CO2e)"]
+    ]
+
+    for category, value in categories.items():
+        data.append([category, f"{value:.2f}"])
+
+    data.append(["TOTAL", f"{total:.2f}"])
+
+    table = Table(data, colWidths=[90 * mm, 70 * mm])
+
+    table.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, 0), colors.green),
+        ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+        ("GRID", (0, 0), (-1, -1), 1, colors.grey),
+        ("PADDING", (0, 0), (-1, -1), 10),
+        ("BACKGROUND", (0, -1), (-1, -1), colors.lightgreen),
+    ]))
+
+    content.append(table)
+    content.append(Spacer(1, 20))
+
+    content.append(
+        Paragraph("Key Findings", styles["Heading2"])
+    )
+
+    content.append(
+        Paragraph(
+            f"Highest emission category: {res['highest_category']}",
+            styles["Normal"]
+        )
+    )
+
+    pdf.build(content)
+
+    buffer.seek(0)
+
+    return buffer.getvalue()
 
 
 # ==========================================
@@ -1373,6 +1469,23 @@ if page == "🏠 Overview":
                 file_name=f"carbon_footprint_{report_month}.csv",
                 mime="text/csv",
             )
+            st.divider()
+
+st.subheader("📄 Download PDF Report")
+
+pdf_data = generate_carbon_pdf(
+    username=str(st.session_state.current_user),
+    report_month=report_month,
+    res=res
+)
+
+st.download_button(
+    label="📥 Download Monthly PDF",
+    data=pdf_data,
+    file_name=f"Carbon_Report_{report_month}.pdf",
+    mime="application/pdf",
+    key="monthly_pdf_download"
+)
 
 
         
