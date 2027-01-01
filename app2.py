@@ -1020,8 +1020,11 @@ def compute_emissions():
         "total_emissions": total_emissions,
         "highest_category": highest_category,
     }
-    def generate_carbon_pdf(username, report_month, res):
 
+from xml.sax.saxutils import escape
+
+
+def generate_carbon_pdf(user, report_month, res):
     buffer = BytesIO()
 
     pdf = SimpleDocTemplate(
@@ -1030,81 +1033,67 @@ def compute_emissions():
         rightMargin=20 * mm,
         leftMargin=20 * mm,
         topMargin=20 * mm,
-        bottomMargin=20 * mm
+        bottomMargin=20 * mm,
     )
 
     styles = getSampleStyleSheet()
     content = []
 
-    content.append(
-        Paragraph(
-            "AI Carbon Footprint Tracker",
-            styles["Title"]
-        )
-    )
-
+    content.append(Paragraph("AI Carbon Footprint Tracker", styles["Title"]))
     content.append(Spacer(1, 15))
-
-    content.append(
-        Paragraph(
-            "Monthly Carbon Footprint Report",
-            styles["Heading2"]
-        )
-    )
-
+    content.append(Paragraph("Monthly Carbon Footprint Report", styles["Heading2"]))
     content.append(Spacer(1, 10))
 
-    content.append(
-        Paragraph(f"User: {username}", styles["Normal"])
-    )
+    if isinstance(user, dict):
+        name = escape(str(user.get("username") or "—"))
+        user_id = escape(str(user.get("id") if user.get("id") is not None else "—"))
+        email = escape(str(user.get("email") or "—"))
+    else:
+        name = escape(str(user))
+        user_id = "—"
+        email = "—"
 
-    content.append(
-        Paragraph(f"Month: {report_month}", styles["Normal"])
-    )
-
+    content.append(Paragraph(f"<b>Name:</b> {name}", styles["Normal"]))
+    content.append(Paragraph(f"<b>User ID:</b> {user_id}", styles["Normal"]))
+    content.append(Paragraph(f"<b>Email:</b> {email}", styles["Normal"]))
+    content.append(Paragraph(f"<b>Month:</b> {escape(str(report_month))}", styles["Normal"]))
     content.append(Spacer(1, 20))
 
     categories = res["category_emissions"]
     total = res["total_emissions"]
 
-    data = [
-        ["Category", "Emissions (kg CO2e)"]
-    ]
-
+    data = [["Category", "Emissions (kg CO2e)"]]
     for category, value in categories.items():
         data.append([category, f"{value:.2f}"])
-
     data.append(["TOTAL", f"{total:.2f}"])
 
     table = Table(data, colWidths=[90 * mm, 70 * mm])
-
-    table.setStyle(TableStyle([
-        ("BACKGROUND", (0, 0), (-1, 0), colors.green),
-        ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
-        ("GRID", (0, 0), (-1, -1), 1, colors.grey),
-        ("PADDING", (0, 0), (-1, -1), 10),
-        ("BACKGROUND", (0, -1), (-1, -1), colors.lightgreen),
-    ]))
+    table.setStyle(
+        TableStyle(
+            [
+                ("BACKGROUND", (0, 0), (-1, 0), colors.green),
+                ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+                ("GRID", (0, 0), (-1, -1), 1, colors.grey),
+                ("PADDING", (0, 0), (-1, -1), 10),
+                ("BACKGROUND", (0, -1), (-1, -1), colors.lightgreen),
+            ]
+        )
+    )
 
     content.append(table)
     content.append(Spacer(1, 20))
-
-    content.append(
-        Paragraph("Key Findings", styles["Heading2"])
-    )
-
+    content.append(Paragraph("Key Findings", styles["Heading2"]))
     content.append(
         Paragraph(
-            f"Highest emission category: {res['highest_category']}",
-            styles["Normal"]
+            f"Highest emission category: {escape(str(res['highest_category']))}",
+            styles["Normal"],
         )
     )
 
     pdf.build(content)
-
     buffer.seek(0)
-
     return buffer.getvalue()
+
 
 
 # ==========================================
@@ -1471,98 +1460,13 @@ if page == "🏠 Overview":
             )
             st.divider()
 
-st.subheader("📄 Download PDF Report")
-
-pdf_data = generate_carbon_pdf(
-    username=str(st.session_state.current_user),
-    report_month=report_month,
-    res=res
-)
-
-st.download_button(
-    label="📥 Download Monthly PDF",
-    data=pdf_data,
-    file_name=f"Carbon_Report_{report_month}.pdf",
-    mime="application/pdf",
-    key="monthly_pdf_download"
-)
-
-    # ==========================================
-    # CARBON REDUCTION GOAL
-    # ==========================================
-    st.divider()
-    st.header("🎯 Carbon Reduction Goal")
-
-    st.write(
-        "Set a monthly target to reduce your carbon emissions."
-    )
-
-    reduction_goal = st.slider(
-        "Choose your reduction target (%)",
-        min_value=5,
-        max_value=50,
-        value=20,
-        step=5,
-        key="carbon_reduction_goal"
-    )
-
-    current_emissions = float(res["total_emissions"])
-
-    expected_reduction = (
-        current_emissions * reduction_goal / 100
-    )
-
-    target_emissions = (
-        current_emissions - expected_reduction
-    )
-
-    goal_col1, goal_col2, goal_col3 = st.columns(3)
-
-    goal_col1.metric(
-        "Current Emissions",
-        f"{current_emissions:.2f} kg CO2e"
-    )
-
-    goal_col2.metric(
-        "Expected Reduction",
-        f"{expected_reduction:.2f} kg CO2e"
-    )
-
-    goal_col3.metric(
-        "Target Emissions",
-        f"{target_emissions:.2f} kg CO2e"
-    )
-
-    st.progress(reduction_goal / 100)
-
-    st.info(
-        f"Your goal is to reduce emissions by "
-        f"{reduction_goal}% for the selected month."
-    )
-
-    st.subheader("🌱 Recommended Actions")
-
-    st.markdown("""
-    - Switch off unused electrical appliances.
-    - Prefer public transport or carpooling.
-    - Reduce food wastage.
-    - Monitor electricity consumption.
-    """)
-
-    # ==========================================
-    # PDF REPORT DOWNLOAD
-    # ==========================================
-    st.divider()
     st.subheader("📄 Download PDF Report")
-
+    
     pdf_data = generate_carbon_pdf(
-        username=st.session_state.current_user["username"],
+        user=st.session_state.current_user,
         report_month=report_month,
         res=res,
-        reduction_goal=reduction_goal,
-        target_emissions=target_emissions,
-        expected_reduction=expected_reduction
-    )
+    )    
 
     st.download_button(
         label="📥 Download Monthly PDF",
