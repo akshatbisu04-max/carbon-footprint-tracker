@@ -1511,15 +1511,16 @@ elif page == "📊 Analytics":
         }
     )
 
-    tab1, tab2, tab3, tab4 = st.tabs(
-        [
-            "📊 Category Analysis",
-            "🍚 Food Analysis",
-            "🚗 Transport Analysis",
-            "🌱 Reduction Simulator",
-        ]
-    )
-
+   
+tab1, tab2, tab3, tab4, tab5 = st.tabs(
+    [
+        "📊 Category Analysis",
+        "🍚 Food Analysis",
+        "🚗 Transport Analysis",
+        "🌱 Reduction Simulator",
+        "🎯 Reduction Goal",
+    ]
+)
     with tab1:
         col1, col2 = st.columns(2)
         with col1:
@@ -1620,6 +1621,101 @@ elif page == "📊 Analytics":
         )
         apply_chart_theme(fig)
         st.plotly_chart(fig, use_container_width=True)
+        
+    # ==========================================
+    # CARBON REDUCTION GOAL
+    # ==========================================
+    with tab5:
+        st.subheader("🎯 Set Your Monthly Carbon Reduction Goal")
+
+        st.write(
+            "Choose how much you want to reduce your monthly "
+            "carbon footprint."
+        )
+
+        reduction_goal = st.slider(
+            "Monthly Reduction Target (%)",
+            min_value=5,
+            max_value=50,
+            value=20,
+            step=5,
+            key="monthly_reduction_goal"
+        )
+
+        current_emissions = float(res["total_emissions"])
+
+        expected_reduction = (
+            current_emissions * reduction_goal / 100
+        )
+
+        target_emissions = (
+            current_emissions - expected_reduction
+        )
+
+        st.divider()
+
+        # Display goal metrics
+        col1, col2, col3 = st.columns(3)
+
+        col1.metric(
+            "Current Emissions",
+            f"{current_emissions:.2f} kg CO2e"
+        )
+
+        col2.metric(
+            "Expected Reduction",
+            f"{expected_reduction:.2f} kg CO2e",
+            delta=f"-{expected_reduction:.2f}"
+        )
+
+        col3.metric(
+            "Target Emissions",
+            f"{target_emissions:.2f} kg CO2e"
+        )
+
+        st.divider()
+
+        st.subheader("📊 Your Reduction Goal")
+
+        st.write(
+            f"Your target is to reduce emissions by "
+            f"**{reduction_goal}%**."
+        )
+
+        st.progress(reduction_goal / 100)
+
+        st.info(
+            f"To achieve your goal, you need to reduce "
+            f"approximately {expected_reduction:.2f} kg CO2e "
+            f"from your current monthly emissions."
+        )
+
+        st.subheader("🌱 Recommended Actions")
+
+        if res["electricity_emissions"] > 0:
+            st.write(
+                "⚡ Reduce electricity usage by switching off "
+                "unused appliances and using LED lights."
+            )
+
+        if res["transport_emissions"] > 0:
+            st.write(
+                "🚍 Prefer public transport, carpooling, "
+                "or walking for shorter journeys."
+            )
+
+        if res["food_emissions"] > 0:
+            st.write(
+                "🍃 Reduce food waste and consider "
+                "lower-emission food alternatives."
+            )
+
+        if current_emissions == 0:
+            st.success(
+                "Enter your monthly activity data in Overview "
+                "to calculate a reduction goal."
+            )
+
 
 
 # ==========================================
