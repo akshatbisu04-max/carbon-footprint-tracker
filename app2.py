@@ -1487,6 +1487,91 @@ st.download_button(
     key="monthly_pdf_download"
 )
 
+    # ==========================================
+    # CARBON REDUCTION GOAL
+    # ==========================================
+    st.divider()
+    st.header("🎯 Carbon Reduction Goal")
+
+    st.write(
+        "Set a monthly target to reduce your carbon emissions."
+    )
+
+    reduction_goal = st.slider(
+        "Choose your reduction target (%)",
+        min_value=5,
+        max_value=50,
+        value=20,
+        step=5,
+        key="carbon_reduction_goal"
+    )
+
+    current_emissions = float(res["total_emissions"])
+
+    expected_reduction = (
+        current_emissions * reduction_goal / 100
+    )
+
+    target_emissions = (
+        current_emissions - expected_reduction
+    )
+
+    goal_col1, goal_col2, goal_col3 = st.columns(3)
+
+    goal_col1.metric(
+        "Current Emissions",
+        f"{current_emissions:.2f} kg CO2e"
+    )
+
+    goal_col2.metric(
+        "Expected Reduction",
+        f"{expected_reduction:.2f} kg CO2e"
+    )
+
+    goal_col3.metric(
+        "Target Emissions",
+        f"{target_emissions:.2f} kg CO2e"
+    )
+
+    st.progress(reduction_goal / 100)
+
+    st.info(
+        f"Your goal is to reduce emissions by "
+        f"{reduction_goal}% for the selected month."
+    )
+
+    st.subheader("🌱 Recommended Actions")
+
+    st.markdown("""
+    - Switch off unused electrical appliances.
+    - Prefer public transport or carpooling.
+    - Reduce food wastage.
+    - Monitor electricity consumption.
+    """)
+
+    # ==========================================
+    # PDF REPORT DOWNLOAD
+    # ==========================================
+    st.divider()
+    st.subheader("📄 Download PDF Report")
+
+    pdf_data = generate_carbon_pdf(
+        username=st.session_state.current_user["username"],
+        report_month=report_month,
+        res=res,
+        reduction_goal=reduction_goal,
+        target_emissions=target_emissions,
+        expected_reduction=expected_reduction
+    )
+
+    st.download_button(
+        label="📥 Download Monthly PDF",
+        data=pdf_data,
+        file_name=f"Carbon_Report_{report_month}.pdf",
+        mime="application/pdf",
+        key="monthly_pdf_download"
+    )
+
 
         
 # ==========================================
