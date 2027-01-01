@@ -1512,15 +1512,15 @@ elif page == "📊 Analytics":
     )
 
    
-tab1, tab2, tab3, tab4, tab5 = st.tabs(
-    [
-        "📊 Category Analysis",
-        "🍚 Food Analysis",
-        "🚗 Transport Analysis",
-        "🌱 Reduction Simulator",
-        "🎯 Reduction Goal",
-    ]
-)
+    tab1, tab2, tab3, tab4, tab5 = st.tabs(
+        [
+            "📊 Category Analysis",
+            "🍚 Food Analysis",
+            "🚗 Transport Analysis",
+            "🌱 Reduction Simulator",
+            "🎯 Reduction Goal",
+        ]
+    )
     with tab1:
         col1, col2 = st.columns(2)
         with col1:
